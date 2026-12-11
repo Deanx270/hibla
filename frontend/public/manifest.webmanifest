@@ -1,0 +1,17 @@
+{
+  "name": "hibla",
+  "short_name": "hibla",
+  "description": "AI-based hair analysis, clipping waste prediction, growth-based donation readiness, and 3D style recommendation.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F3EC",
+  "theme_color": "#F7F3EC",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
