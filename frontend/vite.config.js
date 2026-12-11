@@ -8,6 +8,7 @@ export default defineConfig({
     exclude: ["onnxruntime-web"],
   },
   build: {
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {

@@ -70,7 +70,8 @@ export async function classifyHairConcerns(imageUrl) {
       cachedConfig = await cfgResp.json();
     }
 
-    const ort = await import("onnxruntime-web");
+    const ort = await import("onnxruntime-web/wasm");
+    ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
     if (!cachedSession) {
       const modelCheck = await fetch(MODEL_URL, { method: "HEAD" });
       if (!modelCheck.ok) {
