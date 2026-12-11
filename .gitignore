@@ -1,0 +1,62 @@
+# ==============================================================================
+# Secrets & Environment Variables
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*serviceAccount*.json
+*credentials*.json
+secrets/
+
+# ==============================================================================
+# Private Participant Data, Local Uploads & Databases
+# ==============================================================================
+data/raw/
+uploads/
+*.sqlite
+*.sqlite3
+*.db
+
+# ==============================================================================
+# Large / Trained ML Binaries & Generated 3D Scan Meshes
+# (Keep schemas, small fixtures, and metadata docs tracked)
+# ==============================================================================
+ml/artifacts/*.pt
+ml/artifacts/*.pth
+ml/artifacts/*.ckpt
+ml/artifacts/*.safetensors
+ml/artifacts/*.bin
+ml/artifacts/*.onnx
+ml/artifacts/*.joblib
+ml/artifacts/*.pkl
+ml/artifacts/*.glb
+
+# ==============================================================================
+# Python & Notebooks
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ==============================================================================
+# Node / Frontend (Vite + React)
+# ==============================================================================
+node_modules/
+dist/
+build/
+.vite/
+*.local
+
+# ==============================================================================
+# OS & Editor Noise
+# ==============================================================================
+.DS_Store
+Thumbs.db
+.idea/
