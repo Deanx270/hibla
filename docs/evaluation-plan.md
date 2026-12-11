@@ -1,6 +1,6 @@
 # Evaluation & Benchmarking Plan (`hibla`)
 
-This document specifies how each of `hibla`'s four modules is evaluated for our BSIT 3rd-year thesis proposal and final defense, explicitly separating **public benchmark comparisons (male vs. female splits)** from **real-world validation on our two subjects (`subject_m01`, `subject_f01`)**.
+This document specifies how each of `hibla`'s four modules is evaluated, explicitly separating **public benchmark comparisons (male vs. female splits)** from **real-world validation on our two longitudinal subjects (`subject_m01`, `subject_f01`)**.
 
 ---
 
@@ -31,7 +31,7 @@ This document specifies how each of `hibla`'s four modules is evaluated for our 
     - **Hair Selling Report:** accurate length (cm/in) and condition summary formatting
   - Months-to-target forecasting via personalized linear/Ridge growth slope initialized at the Asian scalp hair prior ($1.2\text{–}1.4\text{ cm/month}$).
 - **Datasets & Splits:**
-  - *Real Longitudinal Tracking:* Biweekly tape measurements for `subject_m01` and `subject_f01` across the semester (`>= 6` timepoints per subject). Use earlier visits (e.g., Weeks 0–6) to forecast later visits (Weeks 8–12).
+  - *Real Longitudinal Tracking:* Biweekly tape measurements for `subject_m01` and `subject_f01` across the observation period (`>= 6` timepoints per subject). Use earlier visits (e.g., Weeks 0–6) to forecast later visits (Weeks 8–12).
   - *Synthetic Edge-Case Unit Tests:* Simulated scenarios (slow growth `0.9 cm/mo`, fast growth `1.5 cm/mo`, intermediate trim removal `-2.5 cm`) to verify edge-case robustness without claiming them as real human data.
 - **Metrics:**
   - Length forecast **MAE (cm)** at +4 and +8 week horizons
@@ -55,7 +55,7 @@ We benchmark our lightweight client-side vision pipeline (**MediaPipe + INT8 Mob
 ### Honest Scope Note on Split Ends
 Dedicated, publicly labeled **split-ends-only** image datasets are scarce on Kaggle/Hugging Face, and full-head 4-angle photos rarely capture single-strand tip splitting reliably. Therefore:
 1. Automated CNN concern training uses **real public Kaggle hair/scalp condition classes** (never AI-generated fake split-end images).
-2. Split-end detection is handled cleanly through a **structured client self-check + exploratory close-up hair-ends view**, while reserving a dedicated labeled close-up split-ends dataset for future Capstone expansion.
+2. Split-end detection is handled cleanly through a **structured client self-check + exploratory close-up hair-ends view**, while reserving a dedicated labeled close-up split-ends dataset for future dataset expansion.
 
 ---
 

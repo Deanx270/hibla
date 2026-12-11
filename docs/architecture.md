@@ -1,6 +1,8 @@
 # System Architecture Specification (`hibla`)
 
-This document is the authoritative technical architecture for **hibla** (formal thesis title: **Hibla**), replacing earlier exploratory drafts.
+> **Research Title:** *Hibla: Machine Learning for Hair Clipping Waste and Donation Readiness Prediction With 3D Style Recommendation*
+
+This document is the authoritative technical architecture for **hibla**.
 
 ---
 
@@ -17,7 +19,7 @@ This document is the authoritative technical architecture for **hibla** (formal 
      - *Current-Hair 3D Bust Scan:* Offline batch generation in Google Colab T4 using **Hunyuan3D-2mv** (native multi-view `front`, `left`, `back` → textured `.glb`; ~5–6 GB shape-only, ~12–16 GB shape + paint with sequential `torch.cuda.empty_cache()` offloading) or **Stable Fast 3D (`SF3D`) / `SPAR3D`** (~6–7 GB VRAM) as a fast fallback. Exported `.glb` files are stored in private Supabase Storage.
      - *Interactive Haircut Preview:* 8–12 lightweight, Draco-compressed modular 3D haircut `.glb` templates (male & female categories matching the recommender) rendered in Three.js (`GLTFLoader`) and dynamically tinted to the client's dominant hair color sampled from the MediaPipe hair mask.
 4. **2-Subject Longitudinal Data + Physics-Grounded Synthetic Training:**
-   - Per course guidelines restricting external client recruitment to Capstone, primary real-world data comes from two anonymized group-member subjects: `subject_m01` (male) and `subject_f01` (female).
+   - Primary real-world validation uses two anonymized longitudinal subjects (`subject_m01` male, `subject_f01` female); broader multi-salon recruitment is planned for future expansion.
    - **No LLM-hallucinated data or fake split-end images** are ever used for training or evaluation. Tabular waste regression augments limited real cuts with a **physics-grounded simulation** derived from published trichology constants ($\rho \approx 1.32\text{ g/cm}^3$ keratin density, $70\text{–}100\,\mu\text{m}$ Asian hair diameter, $150\text{–}180\text{ hairs/cm}^2$ follicle density, and 15–50 g/cut salon waste literature), while reserving real weighed clippings from `subject_m01` and `subject_f01` strictly for untouched ground-truth validation.
 
 ---

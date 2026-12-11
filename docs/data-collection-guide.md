@@ -1,8 +1,8 @@
 # Data Collection & Synthetic Modeling Guide (`hibla`)
 
-This guide defines the standardized protocol for collecting real longitudinal and haircut-weight data from the group's **two primary subjects (`subject_m01` and `subject_f01`)**, along with the physics-grounded synthetic dataset rules for Module 1.
+This guide defines the standardized protocol for collecting real longitudinal and haircut-weight data from the project's **two primary subjects (`subject_m01` and `subject_f01`)**, along with the physics-grounded synthetic dataset rules for Module 1.
 
-Per course guidelines for System Integration and Architecture 2, **no external client organizations or outside human subjects are required**; recruiting broader salon cohorts is reserved for Capstone.
+The initial evaluation is designed to operate independently using these two longitudinal subjects without requiring an external salon partner; broader multi-salon cohort collection is scoped for future expansion.
 
 ---
 

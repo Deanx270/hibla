@@ -1,14 +1,11 @@
 # hibla
 
-**hibla** (formal research title: **Hibla**) is an AI-based hair analysis, concern-aware haircut recommendation, 3D style visualization, hair donation readiness prediction, and hair clipping waste estimation platform built as a software-only Progressive Web App (PWA).
+> **Hibla: Machine Learning for Hair Clipping Waste and Donation Readiness Prediction With 3D Style Recommendation**
 
-- **Institution & Course:** Technological University of the Philippines – Taguig (TUP-Taguig), BSIT 3rd Year — Group 9 (System Integration and Architecture 2, Prof. Pops V. Madriaga)
+**hibla** is an AI-based hair analysis, concern-aware haircut recommendation, 3D style visualization, hair donation readiness prediction, and hair clipping waste estimation platform built as a software-only Progressive Web App (PWA).
+
 - **Sustainability Alignment:** UN SDG 12 (*Responsible Consumption and Production*)
 - **System Footprint:** 100% software-only (smartphone/webcam + browser + cloud APIs; no custom hardware)
-
-> **Candidate Research Titles (Group Poll Active)**
-> 1. *Hibla: Hair Clipping Waste and Growth-Based Donation Readiness Prediction Using Multi-Angle Vision and Ensemble Regression*
-> 2. *Hibla: Machine Learning for Hair Clipping Waste and Donation Readiness Prediction With 3D Style Recommendation*
 
 ---
 
@@ -71,11 +68,11 @@ This is a **public repository**. Real participant photos, personal information, 
 
 ---
 
-## Build Roadmap (One-Term Schedule)
+## Implementation Roadmap
 
-- **Phase 0 (Week 1):** Repo scaffolding, security controls, architecture & evaluation docs, and Day-1 data collection start (`subject_m01`, `subject_f01`).
-- **Phase 1 (Weeks 2–3):** FastAPI skeleton, Supabase Auth/Postgres/Private Storage schema, and scan/visit logging endpoints.
-- **Phase 2 (Weeks 4–5):** Module 1 (Waste Regression RF/XGBoost + Ridge baseline) & Module 2 (Donation rules + Growth timing estimator).
-- **Phase 3 (Weeks 6–7):** Module 3 (Browser MediaPipe + Colab-trained INT8 MobileNetV2 ONNX) & Kaggle/Hugging Face male-vs-female benchmarking.
-- **Phase 4 (Weeks 8–9):** Module 4 (Concern-aware style ranker + Three.js viewer + Colab Hunyuan3D-2mv/SF3D `.glb` pipeline).
-- **Phase 5 (Weeks 10–12):** SDG 12 & growth analytics dashboard, longitudinal evaluation on both subjects, keep-alive deployment, and final security audit.
+- **Phase 0:** Repository scaffolding, security controls, architecture & evaluation specs, and longitudinal baseline data setup.
+- **Phase 1:** FastAPI core backend, Supabase Auth/PostgreSQL/Private Storage schema, and scan/visit logging endpoints.
+- **Phase 2:** Module 1 (Waste Regression RF/XGBoost + Ridge baseline) & Module 2 (Donation eligibility, selling report, and longitudinal growth estimator).
+- **Phase 3:** Module 3 (Browser MediaPipe + Colab-trained INT8 MobileNetV2 ONNX) & Kaggle/Hugging Face male-vs-female benchmarking.
+- **Phase 4:** Module 4 (Concern-aware style ranker + Three.js 3D viewer + Colab Hunyuan3D-2mv/SF3D `.glb` pipeline) & Vite/React PWA frontend.
+- **Phase 5:** SDG 12 & growth analytics dashboard, longitudinal evaluation, keep-alive deployment, and final security audit.
