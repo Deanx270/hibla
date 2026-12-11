@@ -1,0 +1,221 @@
+"""Pydantic v2 request and response schemas matching Supabase PostgreSQL tables."""
+
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+CalibrationMethod = Literal["tape_measure", "reference_card", "both"]
+SexType = Literal["male", "female"]
+DensityLevel = Literal["low", "medium", "high"]
+HairTexture = Literal["straight", "wavy", "curly", "kinky"]
+CutType = Literal["trim", "layered", "bob", "fade", "taper", "full_cut"]
+WetOrDry = Literal["dry", "air_dried_post_cut"]
+DonationMode = Literal["donation", "selling", "none"]
+DonationOrg = Literal["hair_for_hope_ph", "strand_up_for_cancer", "custom"]
+ScanAngle = Literal["front", "back", "left", "right", "closeup_ends", "scan_glb"]
+AllowedExtension = Literal["jpg", "jpeg", "png", "webp", "glb"]
+
+
+class HealthResponse(BaseModel):
+    """Lightweight liveness check response."""
+
+    status: str = "ok"
+    environment: str
+
+
+class DbHealthResponse(BaseModel):
+    """Authenticated database keep-alive response."""
+
+    status: str = "ok"
+    database: str = "reachable"
+
+
+class ProfileResponse(BaseModel):
+    """User profile payload."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    anonymized_code: str | None = None
+    sex: SexType | None = None
+    created_at: datetime
+
+
+class ProfileUpdateRequest(BaseModel):
+    """Editable fields on the authenticated user's profile."""
+
+    anonymized_code: str | None = Field(default=None, min_length=2, max_length=64)
+    sex: SexType | None = None
+
+
+class SignedUploadUrlRequest(BaseModel):
+    """Request to mint a short-lived signed upload URL in private storage."""
+
+    scan_id: UUID
+    angle: ScanAngle
+    file_extension: AllowedExtension
+
+
+class SignedUploadUrlResponse(BaseModel):
+    """Signed upload URL details returned to the authenticated client."""
+
+    object_path: str
+    signed_url: str
+    token: str
+
+
+class SignedDownloadUrlRequest(BaseModel):
+    """Request to mint a short-lived signed download URL for an owned storage object."""
+
+    object_path: str = Field(..., min_length=3, max_length=512)
+    expires_in: int = Field(default=300, ge=60, le=3600)
+
+
+class SignedDownloadUrlResponse(BaseModel):
+    """Signed download URL response."""
+
+    object_path: str
+    signed_url: str
+    expires_in: int
+
+
+class HairScanCreate(BaseModel):
+    """Payload to persist a multi-angle scan record and client-extracted vision metadata."""
+
+    id: UUID | None = None
+    image_paths_json: dict[str, str] = Field(default_factory=dict)
+    scan_glb_path: str | None = Field(default=None, max_length=512)
+    detected_face_shape: str | None = Field(default=None, max_length=64)
+    detected_hair_type: str | None = Field(default=None, max_length=64)
+    detected_hair_color_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    concern_scores_json: dict[str, float] = Field(default_factory=dict)
+    calibration_method: CalibrationMethod | None = None
+    measured_length_cm: float | None = Field(default=None, ge=0.5, le=150.0)
+
+
+class HairScanResponse(BaseModel):
+    """Stored hair scan record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    image_paths_json: dict[str, str]
+    scan_glb_path: str | None = None
+    detected_face_shape: str | None = None
+    detected_hair_type: str | None = None
+    detected_hair_color_hex: str | None = None
+    concern_scores_json: dict[str, float]
+    calibration_method: CalibrationMethod | None = None
+    measured_length_cm: float | None = None
+    created_at: datetime
+
+
+class LengthMeasurementCreate(BaseModel):
+    """Payload for logging a longitudinal hair length measurement."""
+
+    scan_id: UUID | None = None
+    visit_date: date
+    length_cm: float = Field(..., ge=0.5, le=150.0)
+    length_inches: float | None = Field(default=None, ge=0.2, le=60.0)
+    calibration_method: CalibrationMethod
+    condition_notes: str = Field(default="healthy", min_length=1, max_length=255)
+    trim_removed_cm: float = Field(default=0.0, ge=0.0, le=120.0)
+
+    @model_validator(mode="after")
+    def populate_length_inches(self) -> "LengthMeasurementCreate":
+        """Derive length_inches from length_cm when omitted by the client."""
+        if self.length_inches is None:
+            self.length_inches = round(self.length_cm / 2.54, 2)
+        return self
+
+
+class LengthMeasurementResponse(BaseModel):
+    """Stored longitudinal length measurement record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    scan_id: UUID | None = None
+    visit_date: date
+    length_cm: float
+    length_inches: float
+    calibration_method: CalibrationMethod
+    condition_notes: str
+    trim_removed_cm: float
+    created_at: datetime
+
+
+class VisitCreate(BaseModel):
+    """Payload for logging a haircut visit and expected/actual clipping weights."""
+
+    scan_id: UUID | None = None
+    is_synthetic: bool = False
+    pre_cut_length_cm: float = Field(..., ge=1.0, le=150.0)
+    hair_density_level: DensityLevel
+    hair_texture: HairTexture
+    chosen_cut_type: CutType
+    length_removed_cm: float = Field(..., ge=0.2, le=120.0)
+    wet_or_dry: WetOrDry = "dry"
+    predicted_weight_g: float | None = Field(default=None, ge=0.0)
+    actual_weight_g: float | None = Field(default=None, ge=0.0)
+    visit_date: datetime | None = None
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class VisitActualWeightUpdate(BaseModel):
+    """Post-cut payload recording actual dry weighed clippings in grams."""
+
+    actual_weight_g: float = Field(..., ge=0.0)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class VisitResponse(BaseModel):
+    """Stored haircut visit and clipping weight record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    scan_id: UUID | None = None
+    is_synthetic: bool
+    pre_cut_length_cm: float
+    hair_density_level: DensityLevel
+    hair_texture: HairTexture
+    chosen_cut_type: CutType
+    length_removed_cm: float
+    wet_or_dry: WetOrDry
+    predicted_weight_g: float | None = None
+    actual_weight_g: float | None = None
+    visit_date: datetime
+    notes: str | None = None
+
+
+class DonationPlanUpsert(BaseModel):
+    """Payload to create or update a user's optional donation or selling plan."""
+
+    mode: DonationMode = "none"
+    organization: DonationOrg | None = None
+    target_length_inches: float | None = Field(default=None, ge=0.0, le=40.0)
+    is_eligible: bool = False
+    predicted_months_remaining: float | None = Field(default=None, ge=0.0)
+    consent_acknowledged: bool = False
+
+
+class DonationPlanResponse(BaseModel):
+    """Stored donation or selling plan record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    mode: DonationMode
+    organization: DonationOrg | None = None
+    target_length_inches: float | None = None
+    is_eligible: bool
+    predicted_months_remaining: float | None = None
+    consent_acknowledged: bool
+    updated_at: datetime
