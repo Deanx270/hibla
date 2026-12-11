@@ -1,0 +1,104 @@
+{
+  "module": "module_1_waste_prediction",
+  "dataset": {
+    "synthetic_count": 800,
+    "male_count": 400,
+    "female_count": 400,
+    "cv_strategy": "5-fold StratifiedKFold (sex + cut_type)"
+  },
+  "selected_model": "xgboost",
+  "model_version": "xgboost-physics-v1",
+  "feature_columns": [
+    "sex",
+    "hair_density_level",
+    "hair_texture",
+    "cut_type",
+    "wet_or_dry",
+    "pre_cut_length_cm",
+    "length_removed_cm"
+  ],
+  "cv_results": {
+    "literature_constant_25g": {
+      "overall": {
+        "count": 800,
+        "mae_g": 27.35,
+        "rmse_g": 51.951,
+        "r2": -0.0658
+      },
+      "male": {
+        "count": 400,
+        "mae_g": 15.809,
+        "rmse_g": 23.475,
+        "r2": -0.0683
+      },
+      "female": {
+        "count": 400,
+        "mae_g": 38.891,
+        "rmse_g": 69.618,
+        "r2": -0.2627
+      }
+    },
+    "ridge": {
+      "overall": {
+        "count": 800,
+        "mae_g": 9.976,
+        "rmse_g": 17.466,
+        "r2": 0.8795
+      },
+      "male": {
+        "count": 400,
+        "mae_g": 7.088,
+        "rmse_g": 10.517,
+        "r2": 0.7856
+      },
+      "female": {
+        "count": 400,
+        "mae_g": 12.863,
+        "rmse_g": 22.35,
+        "r2": 0.8699
+      }
+    },
+    "random_forest": {
+      "overall": {
+        "count": 800,
+        "mae_g": 8.635,
+        "rmse_g": 17.696,
+        "r2": 0.8763
+      },
+      "male": {
+        "count": 400,
+        "mae_g": 4.82,
+        "rmse_g": 9.482,
+        "r2": 0.8257
+      },
+      "female": {
+        "count": 400,
+        "mae_g": 12.449,
+        "rmse_g": 23.16,
+        "r2": 0.8603
+      }
+    },
+    "xgboost": {
+      "overall": {
+        "count": 800,
+        "mae_g": 8.081,
+        "rmse_g": 16.301,
+        "r2": 0.8951
+      },
+      "male": {
+        "count": 400,
+        "mae_g": 4.347,
+        "rmse_g": 8.617,
+        "r2": 0.8561
+      },
+      "female": {
+        "count": 400,
+        "mae_g": 11.816,
+        "rmse_g": 21.382,
+        "r2": 0.8809
+      }
+    }
+  },
+  "real_validation": null,
+  "trained_at": "2026-12-11T16:48:42.884860+00:00"
+}
