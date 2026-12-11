@@ -1,7 +1,7 @@
 """Pydantic v2 request and response schemas matching Supabase PostgreSQL tables."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -300,3 +300,81 @@ class DonationAssessResponse(BaseModel):
     selling_report: SellingReport | None = None
     disclaimer: str
     plan_saved: bool = False
+
+
+PrimaryConcernType = Literal[
+    "healthy", "dry", "minor_split_ends", "severe_split_ends", "scalp_concern"
+]
+LengthPreferenceType = Literal["preserve", "moderate", "short_reset"]
+MaintenancePreferenceType = Literal["low", "medium", "high"]
+DonationGoalType = Literal["none", "growing_to_donate", "ready_to_donate", "selling"]
+
+
+class RecommendationRequest(BaseModel):
+    """Input profile and scan context for Module 4 concern-aware haircut ranking."""
+
+    sex: SexType | None = None
+    current_length_cm: float = Field(..., ge=2.0, le=150.0)
+    hair_texture: HairTexture = "straight"
+    hair_density_level: DensityLevel = "medium"
+    face_shape: Literal["Oval", "Round", "Square", "Heart", "Oblong"] = "Oval"
+    primary_concern: PrimaryConcernType = "healthy"
+    length_preference: LengthPreferenceType = "moderate"
+    maintenance_preference: MaintenancePreferenceType = "low"
+    donation_goal: DonationGoalType = "none"
+    top_k: int = Field(default=5, ge=1, le=5)
+
+
+class ScoreBreakdown(BaseModel):
+    """Weighted subscore breakdown for transparent haircut ranking."""
+
+    concern_resolution: float
+    face_and_texture: float
+    maintenance_and_preference: float
+    donation_alignment: float
+
+
+class HaircutRecommendationItem(BaseModel):
+    """Single ranked haircut recommendation paired with 3D viewer asset and waste prediction."""
+
+    rank: int
+    template_id: str
+    glb_asset_path: str
+    name: str
+    cut_type: CutType
+    estimated_removal_cm: float
+    estimated_clipping_weight_g: float
+    total_score: float
+    score_breakdown: ScoreBreakdown
+    reason: str
+    maintenance_note: str
+
+
+class RecommendationResponse(BaseModel):
+    """Ranked haircut recommendations response."""
+
+    sex: SexType
+    primary_concern: PrimaryConcernType
+    donation_goal: DonationGoalType
+    recommendations: list[HaircutRecommendationItem]
+
+
+class AnalyticsSummaryResponse(BaseModel):
+    """Aggregated SDG 12 waste, longitudinal growth, and model benchmark summary."""
+
+    scan_count: int
+    real_visit_count: int
+    weighed_visit_count: int
+    total_weighed_clippings_g: float
+    mean_abs_error_g: float | None = None
+    measurement_count: int
+    latest_length_cm: float | None = None
+    latest_length_inches: float | None = None
+    estimated_growth_rate_cm_per_month: float
+    growth_estimation_mode: Literal["clinical_prior", "personalized_empirical_bayes"]
+    donation_mode: DonationMode | None = None
+    donation_organization: DonationOrg | None = None
+    donation_is_eligible: bool | None = None
+    donation_months_remaining: float | None = None
+    bundles_per_wig: int | None = None
+    ml_benchmark: dict[str, Any] | None = None

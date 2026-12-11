@@ -3,7 +3,18 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import donation, health, measurements, predictions, profile, scans, storage, visits
+from app.api import (
+    analytics,
+    donation,
+    health,
+    measurements,
+    predictions,
+    profile,
+    recommendations,
+    scans,
+    storage,
+    visits,
+)
 from app.core.config import get_settings
 
 
@@ -36,6 +47,8 @@ def create_app() -> FastAPI:
     app.include_router(visits.router)
     app.include_router(donation.router)
     app.include_router(predictions.router)
+    app.include_router(recommendations.router)
+    app.include_router(analytics.router)
 
     return app
 
