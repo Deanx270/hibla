@@ -1,0 +1,5 @@
+record_id,subject_id,sex,is_synthetic,pre_cut_length_cm,hair_density_level,hair_texture,cut_type,length_removed_cm,wet_or_dry,predicted_weight_g,actual_weight_g,recorded_at
+syn_sample_001,subject_m01,male,true,11.5,medium,straight,taper,4.5,dry,18.2,17.6,2026-01-15T10:00:00Z
+syn_sample_002,subject_m01,male,true,12.0,medium,straight,fade,6.0,dry,23.8,24.4,2026-02-15T10:00:00Z
+syn_sample_003,subject_f01,female,true,38.0,medium,wavy,trim,3.5,dry,14.9,15.4,2026-01-15T10:30:00Z
+syn_sample_004,subject_f01,female,true,41.0,medium,wavy,layered,12.0,dry,44.5,42.8,2026-02-15T10:30:00Z

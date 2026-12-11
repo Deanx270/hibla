@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Deanx270/hibla/blob/main/data/schemas/longitudinal_growth_schema.json",
+  "title": "LongitudinalGrowthMeasurement",
+  "description": "Schema for Module 2 biweekly hair growth tracking, condition monitoring, and donation timing predictions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "measurement_id",
+    "subject_id",
+    "visit_date",
+    "length_cm",
+    "length_inches",
+    "calibration_method",
+    "condition_notes",
+    "trim_removed_cm",
+    "target_program",
+    "target_length_inches",
+    "predicted_months_remaining"
+  ],
+  "properties": {
+    "measurement_id": {
+      "type": "string",
+      "description": "Unique identifier for the longitudinal measurement entry."
+    },
+    "subject_id": {
+      "type": "string",
+      "description": "Anonymized subject identifier (e.g., subject_m01, subject_f01)."
+    },
+    "visit_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "length_cm": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 150.0
+    },
+    "length_inches": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 60.0
+    },
+    "calibration_method": {
+      "type": "string",
+      "enum": ["tape_measure", "reference_card", "both"]
+    },
+    "condition_notes": {
+      "type": "string",
+      "description": "Concise visible hair condition tag (e.g., healthy, dry, minor_split_ends, severe_split_ends)."
+    },
+    "trim_removed_cm": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 120.0
+    },
+    "target_program": {
+      "type": "string",
+      "enum": ["hair_for_hope_ph", "strand_up_for_cancer", "custom", "selling", "none"]
+    },
+    "target_length_inches": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 40.0
+    },
+    "predicted_months_remaining": {
+      "type": ["number", "null"],
+      "minimum": 0.0
+    }
+  }
+}
