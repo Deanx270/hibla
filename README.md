@@ -49,7 +49,6 @@
 ├── README.md                     # Project overview, deployment stack, and roadmap
 ├── SECURITY.md                   # Public-repo zero-secrets & participant privacy rules
 ├── .gitignore                    # Blocks .env*, secrets, raw photos, DBs, model binaries
-├── .env.example                  # Placeholder environment variable keys only
 ├── docs/
 │   ├── architecture.md           # Full 4-module design, data flow, DB schema & keep-alive
 │   ├── data-collection-guide.md  # 2-subject (1M, 1F) protocol & physics synthetic spec

@@ -11,7 +11,7 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy `../.env.example` to `../.env` (or `backend/.env`) and configure your Supabase credentials before connecting to a live database (see [`../docs/supabase-setup.md`](../docs/supabase-setup.md)).
+Create a local `.env` file at the repository root (or `backend/.env` — both are excluded by `.gitignore`) and configure your Supabase credentials before connecting to a live database (see [`../docs/supabase-setup.md`](../docs/supabase-setup.md)).
 
 ## Run Locally
 

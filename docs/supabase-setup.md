@@ -33,18 +33,30 @@ Follow these five steps to provision the free-tier PostgreSQL database, Auth, an
 ---
 
 ## Step 4 — Configure Local `.env` (Never Commit)
-1. Copy `.env.example` to `.env` at the repository root (or inside `backend/.env` — both are excluded by `.gitignore`):
-   ```bash
-   cp .env.example .env
+1. Create a local `.env` file at the repository root (or inside `backend/.env` — both are excluded by `.gitignore`) with the following variable names:
+   ```dotenv
+   ENVIRONMENT=development
+   CORS_ORIGINS=http://localhost:5173
+   VITE_API_BASE_URL=http://localhost:8000
+   VITE_SUPABASE_URL=
+   VITE_SUPABASE_ANON_KEY=
+   SUPABASE_URL=
+   SUPABASE_SERVICE_ROLE_KEY=
+   SUPABASE_JWT_SECRET=
+   SUPABASE_STORAGE_BUCKET=hair-scans
+   HEALTH_PING_TOKEN=
    ```
-2. In **Project Settings → API** in Supabase, copy:
-   - **Project URL** → `SUPABASE_URL` (and `VITE_SUPABASE_URL` for the frontend)
-   - **anon / public key** → `VITE_SUPABASE_ANON_KEY`
-   - **service_role key** → `SUPABASE_SERVICE_ROLE_KEY` *(keep strictly server-side; never expose to the browser)*
+2. In your Supabase Dashboard, copy:
+   - **Project URL** (under **Project Settings → Data API** or the top **Connect** button, shaped like `https://<project-ref>.supabase.co`) → `SUPABASE_URL` and `VITE_SUPABASE_URL`
+   - **Publishable key** (`sb_publishable_...`, or legacy `anon` key if shown) under **Project Settings → API Keys** → `VITE_SUPABASE_ANON_KEY`
+   - **Secret key** (`sb_secret_...`, or legacy `service_role` key if shown) under **Project Settings → API Keys** → `SUPABASE_SERVICE_ROLE_KEY` *(keep strictly server-side; never expose to the browser)*
 3. **JWT verification note:**
-   - Modern Supabase projects sign tokens with **asymmetric keys (JWKS)**, which FastAPI verifies automatically via `SUPABASE_URL` (`/.well-known/jwks.json`).
-   - Only if your project uses legacy symmetric **HS256** tokens do you also need to copy the legacy JWT Secret into `SUPABASE_JWT_SECRET`.
-4. Generate a random string for `HEALTH_PING_TOKEN` (e.g., `python -c "import secrets; print(secrets.token_urlsafe(32))"`).
+   - Modern Supabase projects sign tokens with **asymmetric keys (JWKS)**, which FastAPI verifies automatically via `SUPABASE_URL` (`/.well-known/jwks.json`) — leave `SUPABASE_JWT_SECRET` blank.
+   - Only if your project uses legacy symmetric **HS256** tokens do you need to copy the legacy JWT Secret into `SUPABASE_JWT_SECRET`.
+4. Generate a random string for `HEALTH_PING_TOKEN`:
+   ```powershell
+   py -3.12 -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
 
 ---
 
