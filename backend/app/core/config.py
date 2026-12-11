@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
     supabase_storage_bucket: str = "hair-scans"
     health_ping_token: str = ""
+    waste_model_path: str = "../ml/artifacts/waste_model.joblib"
 
     @property
     def cors_origin_list(self) -> list[str]:

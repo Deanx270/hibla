@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from app.core.auth import AuthenticatedUser, get_current_user
 from app.db.repository import HiblaRepository, get_repository
 from app.db.schemas import VisitActualWeightUpdate, VisitCreate, VisitResponse
+from app.ml.waste_predictor import WastePredictor, get_waste_predictor
 
 router = APIRouter(prefix="/api/v1/visits", tags=["visits"])
 
@@ -16,8 +17,24 @@ def create_visit(
     payload: VisitCreate,
     current_user: AuthenticatedUser = Depends(get_current_user),
     repo: HiblaRepository = Depends(get_repository),
+    predictor: WastePredictor = Depends(get_waste_predictor),
 ) -> VisitResponse:
-    """Log a haircut visit with pre-cut features and optional expected/actual weights."""
+    """Log a haircut visit, auto-predicting expected clipping weight if omitted."""
+    if payload.predicted_weight_g is None:
+        profile = repo.get_profile(current_user.id)
+        prior_visits = repo.list_visits(current_user.id)
+        prediction = predictor.predict(
+            sex=profile.sex or "female",
+            pre_cut_length_cm=payload.pre_cut_length_cm,
+            hair_density_level=payload.hair_density_level,
+            hair_texture=payload.hair_texture,
+            cut_type=payload.chosen_cut_type,
+            length_removed_cm=payload.length_removed_cm,
+            wet_or_dry=payload.wet_or_dry,
+            prior_visits=prior_visits,
+            use_history_calibration=True,
+        )
+        payload = payload.model_copy(update={"predicted_weight_g": prediction["predicted_weight_g"]})
     return repo.create_visit(current_user.id, payload)
 
 

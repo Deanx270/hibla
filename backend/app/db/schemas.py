@@ -219,3 +219,84 @@ class DonationPlanResponse(BaseModel):
     predicted_months_remaining: float | None = None
     consent_acknowledged: bool
     updated_at: datetime
+
+
+class WastePredictionRequest(BaseModel):
+    """Input features for Module 1 hair clipping waste prediction."""
+
+    sex: SexType | None = None
+    pre_cut_length_cm: float = Field(..., ge=1.0, le=150.0)
+    hair_density_level: DensityLevel
+    hair_texture: HairTexture
+    cut_type: CutType
+    length_removed_cm: float = Field(..., ge=0.2, le=120.0)
+    wet_or_dry: WetOrDry = "dry"
+    use_history_calibration: bool = True
+
+
+class WastePredictionResponse(BaseModel):
+    """Predicted clipping waste in grams with calibration metadata."""
+
+    predicted_weight_g: float
+    expected_range_min_g: float
+    expected_range_max_g: float
+    model_version: str
+    history_calibrated: bool
+    history_sample_count: int
+    calibration_factor: float
+
+
+class DonationAssessRequest(BaseModel):
+    """Input parameters for Module 2 donation eligibility, selling report, and growth timing."""
+
+    mode: DonationMode = "donation"
+    organization: DonationOrg | None = None
+    target_length_inches: float | None = Field(default=None, ge=0.0, le=40.0)
+    current_length_cm: float | None = Field(default=None, ge=0.5, le=150.0)
+    condition_notes: str = Field(default="healthy", min_length=1, max_length=255)
+    planned_trim_cm_per_quarter: float = Field(default=0.0, ge=0.0, le=30.0)
+    hair_texture: HairTexture | None = None
+    hair_density_level: DensityLevel | None = None
+    consent_acknowledged: bool = False
+    save_plan: bool = False
+
+
+class SellingReport(BaseModel):
+    """Objective length and condition report when user opts to sell hair."""
+
+    current_length_cm: float
+    current_length_inches: float
+    recommended_trim_for_clean_ends_cm: float
+    estimated_sellable_length_inches: float
+    condition_grade: str
+    hair_texture: str | None = None
+    hair_density_level: str | None = None
+    guidance_notes: list[str]
+
+
+class DonationAssessResponse(BaseModel):
+    """Module 2 assessment output covering eligibility, timeline, and optional selling report."""
+
+    mode: DonationMode
+    organization: DonationOrg | None = None
+    program_name: str | None = None
+    current_length_cm: float
+    current_length_inches: float
+    target_length_inches: float | None = None
+    length_eligible: bool
+    condition_ready: bool
+    is_eligible: bool
+    remaining_cm: float | None = None
+    estimated_growth_rate_cm_per_month: float
+    observed_growth_rate_cm_per_month: float | None = None
+    estimation_mode: Literal["clinical_prior", "personalized_empirical_bayes"]
+    net_growth_rate_cm_per_month: float
+    predicted_months_remaining: float | None = None
+    estimated_ready_date: date | None = None
+    next_checkin_date: date
+    bundles_per_wig: int | None = None
+    wig_impact_note: str | None = None
+    guidance_notes: list[str]
+    selling_report: SellingReport | None = None
+    disclaimer: str
+    plan_saved: bool = False

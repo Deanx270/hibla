@@ -30,6 +30,16 @@ Tests use an in-memory repository override and ephemeral test keys (zero cloud c
 pytest -v
 ```
 
+## Train Module 1 Waste Model (Optional Offline / Before Local Inference)
+
+From the repository root, run:
+
+```bash
+backend\.venv\Scripts\python.exe -m ml.scripts.train_waste_models
+```
+
+This generates the physics-grounded synthetic dataset (`data/raw/synthetic_waste_dataset.csv`), benchmarks Ridge, Random Forest, and XGBoost, exports `ml/artifacts/waste_model.joblib`, and writes `ml/artifacts/waste_model_metrics.json`. If `waste_model.joblib` is absent, FastAPI automatically uses the built-in biophysical fallback estimator.
+
 ## Render Production Start Command
 
 ```bash
