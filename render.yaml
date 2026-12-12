@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: hibla-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt && python -m ml.scripts.train_waste_models
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: ENVIRONMENT
+        value: production
+      - key: SUPABASE_STORAGE_BUCKET
+        value: hair-scans
+      - key: WASTE_MODEL_PATH
+        value: ml/artifacts/waste_model.joblib
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: HEALTH_PING_TOKEN
+        sync: false
