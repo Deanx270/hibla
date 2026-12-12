@@ -4,9 +4,9 @@
 
 :root {
   /* 1. Reference Tokens */
-  --ref-cream-100: #FFFDF9;
-  --ref-cream-200: #F7F3EC;
-  --ref-cream-300: #F1EBE1;
+  --ref-cream-100: #FFFFFF;
+  --ref-cream-200: #FAF8F5;
+  --ref-cream-300: #F6F1EB;
   --ref-cream-400: #E7DFD3;
   --ref-cream-500: #DDD2C5;
 
@@ -16,7 +16,7 @@
   --ref-ink-500: #7A6F67;
 
   --ref-terracotta-700: #82361C;
-  --ref-terracotta-600: #9C4426;
+  --ref-terracotta-600: #974125;
   --ref-terracotta-100: #F8ECE6;
 
   --ref-sage-700: #234936;
@@ -29,8 +29,8 @@
   --ref-crimson-700: #A12622;
   --ref-crimson-100: #FCECEB;
 
-  --ref-font-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --ref-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ref-font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --ref-font-sans: "DM Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ref-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* 2. Semantic Tokens */
@@ -63,7 +63,7 @@
 
   --color-border-hairline: rgba(30, 25, 22, 0.12);
   --color-border-strong: rgba(30, 25, 22, 0.24);
-  --color-input-border: var(--ref-ink-500);
+  --color-input-border: #BDB2AA;
   --color-focus-ring: var(--ref-terracotta-600);
 
   /* Typography */
@@ -90,8 +90,8 @@
   --space-12: 3rem;   /* 48px */
 
   /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  --radius-sm: 9px;
+  --radius-md: 16px;
   --radius-lg: 16px;
   --radius-full: 9999px;
 
