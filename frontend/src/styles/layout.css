@@ -1311,7 +1311,7 @@
 .rec-item--active {
   background: var(--color-surface);
   border-color: var(--color-secondary);
-  box-shadow: inset 4px 0 0 var(--color-secondary), var(--shadow-sm);
+  box-shadow: 0 0 0 1px var(--color-secondary), var(--shadow-sm);
 }
 
 .score-grid {
