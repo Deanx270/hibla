@@ -298,9 +298,11 @@ export default function StylesPage({
       <div className="split-workspace">
         {/* Ranked List */}
         <section className="stack-md" aria-labelledby="ranked-heading">
-          <h2 id="ranked-heading" className="section-heading mb-0">
-            Ranked recommendations
-          </h2>
+          <div className="pane-header">
+            <h2 id="ranked-heading" className="section-heading mb-0">
+              Ranked recommendations
+            </h2>
+          </div>
 
           {loading ? (
             <div className="surface-panel">
@@ -409,26 +411,17 @@ export default function StylesPage({
 
         {/* Interactive Three.js 3D Viewer */}
         <aside className="sticky-pane stack-md" aria-labelledby="viewer-heading">
-          <div className="row-between">
+          <div className="pane-header">
             <h2 id="viewer-heading" className="section-heading mb-0">
               3D Haircut Visualization
             </h2>
-            <label htmlFor="viewer-tint-picker" className="row-wrap text-xs text-muted">
-              <span>Hair tint:</span>
-              <input
-                id="viewer-tint-picker"
-                type="color"
-                className="color-picker-input color-picker-input--standalone"
-                value={hairColorHex}
-                onChange={(e) => setHairColorHex(e.target.value.toUpperCase())}
-              />
-            </label>
           </div>
 
           <HaircutViewer3D
             templateId={activeItem.template_id}
             templateName={activeItem.name}
             hairColorHex={hairColorHex}
+            onHairColorChange={setHairColorHex}
           />
 
           <p className="text-xs text-muted">

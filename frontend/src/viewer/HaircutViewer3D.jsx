@@ -267,6 +267,7 @@ export default function HaircutViewer3D({
   templateId = "long_layered_trim",
   templateName = "Long Layered Trim",
   hairColorHex = DEFAULT_HAIR_HEX,
+  onHairColorChange,
 }) {
   const containerRef = useRef(null);
   const sceneRef = useRef(null);
@@ -462,11 +463,25 @@ export default function HaircutViewer3D({
 
       <div className="viewer-toolbar">
         <div className="row-wrap">
-          <span
-            className="swatch-dot"
-            style={{ backgroundColor: hairColorHex || DEFAULT_HAIR_HEX }}
-            aria-hidden="true"
-          />
+          {onHairColorChange ? (
+            <label htmlFor="viewer-tint-picker" className="viewer-tint-control">
+              <input
+                id="viewer-tint-picker"
+                type="color"
+                className="color-picker-input"
+                aria-label="Hair tint color"
+                value={hairColorHex || DEFAULT_HAIR_HEX}
+                onChange={(e) => onHairColorChange(e.target.value.toUpperCase())}
+              />
+              <span className="text-xs text-muted">Hair tint</span>
+            </label>
+          ) : (
+            <span
+              className="swatch-dot"
+              style={{ backgroundColor: hairColorHex || DEFAULT_HAIR_HEX }}
+              aria-hidden="true"
+            />
+          )}
           <strong className="text-sm">{templateName}</strong>
           <span className="badge badge--neutral">
             {assetMode === "glb" ? "Custom GLB Mesh" : "Procedural 3D Template"}
