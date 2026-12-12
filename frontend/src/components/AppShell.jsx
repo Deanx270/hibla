@@ -145,12 +145,24 @@ export default function AppShell({
               {subjectBadge} · {sexLabel}
             </strong>
           </div>
-          <Button variant="outline" size="sm" fullWidth onClick={openProfileModal}>
-            <UserCheck size={16} aria-hidden="true" />
+          <Button
+            variant="outline"
+            size="sm"
+            fullWidth
+            className="sidebar-footer-btn"
+            onClick={openProfileModal}
+          >
+            <UserCheck size={18} aria-hidden="true" />
             <span>Profile &amp; settings</span>
           </Button>
-          <Button variant="ghost" size="sm" fullWidth onClick={onSignOut}>
-            <LogOut size={16} aria-hidden="true" />
+          <Button
+            variant="ghost"
+            size="sm"
+            fullWidth
+            className="sidebar-footer-btn"
+            onClick={onSignOut}
+          >
+            <LogOut size={18} aria-hidden="true" />
             <span>{isDemo ? "Exit preview" : "Sign out"}</span>
           </Button>
         </div>
