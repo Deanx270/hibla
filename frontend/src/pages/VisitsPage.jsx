@@ -413,7 +413,6 @@ export default function VisitsPage({
                         }
                       />
                       <Button
-                        size="sm"
                         variant="secondary"
                         loading={updatingId === v.id}
                         onClick={() => handleRecordActualWeight(v.id)}
