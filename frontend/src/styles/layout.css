@@ -1135,65 +1135,112 @@ input[type="color"].color-picker-input--standalone {
   opacity: 1;
 }
 
-/* Auth Editorial Layout */
+/* Sign in */
 .auth-screen {
-  min-block-size: 100dvh;
   display: grid;
-  grid-template-columns: 1fr;
-  background: var(--color-canvas);
+  grid-template-columns: 52% 1fr;
+  min-height: 100dvh;
+  background: #fffcf8;
 }
-
-@media (min-width: 900px) {
-  .auth-screen {
-    grid-template-columns: 1.05fr 0.95fr;
-  }
-}
-
 .auth-intro {
-  padding: var(--space-6) var(--space-5);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-6);
-  background: var(--color-surface-low);
-  border-bottom: 1px solid var(--color-border-hairline);
+  padding: clamp(36px, 4.5vw, 88px);
+  color: white;
+  background: linear-gradient(160deg, #1e0d064d, transparent 33%),
+    linear-gradient(transparent 36%, #190c0599 86%),
+    #462419 url(/strand.webp) right 24% / cover no-repeat;
 }
-
-@media (min-width: 900px) {
-  .auth-intro {
-    padding: var(--space-12);
-    border-bottom: 0;
-    border-inline-end: 1px solid var(--color-border-hairline);
-  }
+.auth-intro .hibla-logo { color: inherit; }
+.auth-intro .hibla-wordmark { font-size: 2.9rem; }
+.auth-copy h1 {
+  color: inherit;
+  font-size: clamp(4rem, 6.4vw, 8rem);
+  line-height: .98;
+  font-weight: 400;
+  letter-spacing: -.05em;
 }
-
-.auth-hero-title {
-  font-size: clamp(1.85rem, 3.2vw, 2.6rem);
-  margin-top: var(--space-6);
-  max-inline-size: 18ch;
+.auth-copy em { color: #ffd5b5; }
+.auth-copy p {
+  max-width: 38ch;
+  font-size: clamp(1rem, 1.32vw, 1.35rem);
+  margin-top: 18px;
+  color: #fff7ee;
 }
-
-.auth-lead {
-  margin-top: var(--space-4);
-  color: var(--color-ink-secondary);
-  max-inline-size: 52ch;
-}
-
 .auth-form-pane {
-  padding: var(--space-6) var(--space-4);
+  padding: 44px 8%;
+  display: grid;
+  place-items: center;
+}
+.auth-card.form-stack { width: min(100%, 412px); gap: 20px; }
+.auth-card h2 { font-size: clamp(2.6rem, 3.7vw, 4rem); line-height: 1.06; }
+.auth-card .text-secondary { font-size: 1rem; color: var(--color-ink-muted); }
+.auth-card form { margin-top: 10px; gap: 21px; }
+.auth-card .field { gap: 8px; }
+.auth-card .field-label span { display: none; }
+.auth-card .input-control, .auth-card .btn {
+  min-height: 52px;
+  font-size: 1rem;
+  border-radius: 12px;
+}
+.auth-card .input-control { padding-left: 46px; border-color: #d5cbc3; }
+.auth-card .input-control:focus { border-color: var(--color-primary); }
+.auth-email .field, .password-wrap { position: relative; }
+.auth-email { position: relative; }
+.auth-card .input-icon {
+  position: absolute;
+  left: 16px;
+  top: 17px;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+  z-index: 1;
+}
+.auth-email .input-icon { top: 45px; }
+.auth-card .btn-primary { margin-top: 5px; gap: 12px; }
+.auth-switch, .preview-note { text-align: center; font-size: .94rem; color: var(--color-ink-secondary); }
+.auth-switch { margin-block: -10px; }
+.auth-switch button {
+  border: 0;
+  color: var(--color-primary);
+  cursor: pointer;
+  background: none;
+  font-weight: 700;
+}
+.auth-switch button:hover { text-decoration: underline; }
+.auth-divider {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 16px;
+  color: var(--color-ink-muted);
+  font-size: .875rem;
 }
+.auth-divider::before, .auth-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-border-hairline);
+}
+.auth-card .btn-outline { background: transparent; }
+.auth-card .btn-outline:hover { background: var(--color-surface-low); }
+.preview-note { margin-top: -10px; color: var(--color-ink-muted); font-size: .84rem; }
 
-.auth-card {
-  inline-size: 100%;
-  max-inline-size: 440px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-hairline);
-  border-radius: var(--card-radius);
-  padding: var(--space-6);
-  box-shadow: var(--shadow-sm);
+@media (max-width: 800px) {
+  .auth-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .auth-intro {
+    padding: 20px 6%;
+    min-height: clamp(140px, 24svh, 235px);
+    background-position: center, center, right 18%;
+  }
+  .auth-intro .hibla-wordmark { font-size: 2rem; }
+  .auth-intro svg { width: 28px; height: 28px; }
+  .auth-copy h1 { font-size: clamp(2rem, 8.5vw, 3.3rem); margin-top: 24px; }
+  .auth-copy p { display: none; }
+  .auth-form-pane { padding: 32px 6%; }
+  .auth-card.form-stack, .auth-card form { gap: 15px; }
+  .auth-card h2 { font-size: 2.25rem; }
+  .auth-card form { margin-top: 4px; }
+  .auth-card .input-control, .auth-card .btn { min-height: 48px; }
+  .auth-card .input-icon { transform: translateY(-2px); }
 }
 
 /* Scan Capture Slots */

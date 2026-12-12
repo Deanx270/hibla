@@ -110,23 +110,23 @@ export default function AuthPage({
             <div className="auth-email">
               <Mail className="input-icon" size={18} aria-hidden="true" />
               <TextInput
-              ref={emailInputRef}
-              name="email"
-              type="email"
-              label="Email address"
-              placeholder="you@example.com"
-              value={email}
-              error={emailError}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (emailError) setEmailError(null);
-              }}
-              autoComplete={mode === "signin" ? "username" : "email"}
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="next"
-              required
+                ref={emailInputRef}
+                name="email"
+                type="email"
+                label="Email address"
+                placeholder="you@example.com"
+                value={email}
+                error={emailError}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailError) setEmailError(null);
+                }}
+                autoComplete={mode === "signin" ? "username" : "email"}
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="next"
+                required
               />
             </div>
 
