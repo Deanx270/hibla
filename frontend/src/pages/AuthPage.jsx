@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole, Compass } from "lucide-react";
 import HiblaLogo from "../components/HiblaLogo";
-import { Button, Divider, StatusBanner, TextInput } from "../components/ui";
+import { Button, StatusBanner, TextInput } from "../components/ui";
 
 export default function AuthPage({
   supabaseConfigured,
@@ -50,7 +50,7 @@ export default function AuthPage({
     if (!supabaseConfigured) {
       setBanner({
         tone: "warning",
-        text: "Supabase environment variables are not configured in this build. Use Local Preview below.",
+        text: "Accounts are unavailable in this build. Explore the local preview below.",
       });
       return;
     }
@@ -84,67 +84,37 @@ export default function AuthPage({
   return (
     <div className="auth-screen">
       <section className="auth-intro" aria-label="About hibla">
-        <div>
-          <HiblaLogo size={34} />
-          <h1 className="auth-hero-title">
-            Hair clipping waste prediction, growth tracking, and concern-first 3D styling.
-          </h1>
-          <p className="auth-lead">
-            Built around UN SDG 12 for measurable salon waste reduction and cancer wig donation
-            planning. Scan 4 angles in-browser, compare 3D styles, monitor centimeters per month,
-            and weigh real dry clippings.
-          </p>
+        <HiblaLogo size={41} />
+        <div className="auth-copy">
+          <h1>Every strand<br /><em>has a story.</em></h1>
+          <p>Track your hair growth, try styles in 3D, and plan your next donation.</p>
         </div>
-
-        <ul className="hairline-list" aria-label="Core modules">
-          <li className="hairline-list-item">
-            <strong>4-Angle Browser Vision</strong>
-            <span className="text-muted text-sm">
-              MediaPipe segmentation + MobileNetV2 concern checks
-            </span>
-          </li>
-          <li className="hairline-list-item">
-            <strong>Interactive 3D Style Ranking</strong>
-            <span className="text-muted text-sm">
-              Three.js templates ranked by hair condition first
-            </span>
-          </li>
-          <li className="hairline-list-item">
-            <strong>Donation Readiness &amp; Growth</strong>
-            <span className="text-muted text-sm">
-              Hair for Hope PH (14+ in, 9 bundles = 1 wig) &amp; Strand Up
-            </span>
-          </li>
-          <li className="hairline-list-item">
-            <strong>Clipping Waste Prediction</strong>
-            <span className="text-muted text-sm">
-              Physics-grounded XGBoost regression + personal calibration
-            </span>
-          </li>
-        </ul>
       </section>
 
       <main className="auth-form-pane">
         <div className="auth-card form-stack">
           <div className="stack-xs">
             <h2 className="text-2xl">
-              {mode === "signin" ? "Sign in to hibla" : "Create participant account"}
+              {mode === "signin" ? "Welcome back" : "Create an account"}
             </h2>
             <p className="text-secondary text-sm">
               {mode === "signin"
-                ? "Private scans and measurements are isolated to your account."
-                : "Register to store multi-angle scans, growth logs, and weighed visits."}
+                ? "Sign in to your hibla account."
+                : "Save your scans, measurements, and haircut history."}
             </p>
           </div>
 
           {banner ? <StatusBanner tone={banner.tone}>{banner.text}</StatusBanner> : null}
 
           <form className="form-stack" noValidate onSubmit={handleSubmit}>
-            <TextInput
+            <div className="auth-email">
+              <Mail className="input-icon" size={18} aria-hidden="true" />
+              <TextInput
               ref={emailInputRef}
               name="email"
               type="email"
               label="Email address"
+              placeholder="you@example.com"
               value={email}
               error={emailError}
               onChange={(e) => {
@@ -157,14 +127,17 @@ export default function AuthPage({
               spellCheck={false}
               enterKeyHint="next"
               required
-            />
+              />
+            </div>
 
             <div className="field">
               <label className="field-label" htmlFor="auth-password">
-                Password <span aria-hidden="true">*</span>
+                Password
               </label>
               <div className="password-wrap">
+                <LockKeyhole className="input-icon" size={18} aria-hidden="true" />
                 <input
+                  placeholder={mode === "signin" ? "Enter your password" : "At least 8 characters"}
                   ref={passwordInputRef}
                   id="auth-password"
                   name="password"
@@ -176,7 +149,7 @@ export default function AuthPage({
                     if (passwordError) setPasswordError(null);
                   }}
                   minLength={8}
-                  aria-describedby={passwordError ? "pwd-hint pwd-error" : "pwd-hint"}
+                  aria-describedby={passwordError ? "pwd-error" : undefined}
                   aria-invalid={passwordError ? "true" : undefined}
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   enterKeyHint="done"
@@ -196,9 +169,6 @@ export default function AuthPage({
                   )}
                 </button>
               </div>
-              <span id="pwd-hint" className="field-hint">
-                Minimum 8 characters.
-              </span>
               {passwordError ? (
                 <span id="pwd-error" className="field-error" role="alert">
                   {passwordError}
@@ -207,14 +177,14 @@ export default function AuthPage({
             </div>
 
             <Button type="submit" fullWidth loading={loading}>
-              {mode === "signin" ? "Sign in" : "Create account"}
+              {mode === "signin" ? "Sign in" : "Create account"} <ArrowRight size={18} aria-hidden="true" />
             </Button>
           </form>
 
-          <div className="row-between">
+          <div className="auth-switch">
+            {mode === "signin" ? "Don’t have an account?" : "Already have an account?"}
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
               onClick={() => {
                 setMode((prev) => (prev === "signin" ? "signup" : "signin"));
                 setBanner(null);
@@ -222,21 +192,15 @@ export default function AuthPage({
                 setPasswordError(null);
               }}
             >
-              {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
+              {mode === "signin" ? "Sign up" : "Sign in"}
             </button>
           </div>
 
-          <Divider />
-
-          <div className="stack-xs">
-            <Button type="button" variant="outline" fullWidth onClick={onEnterDemo}>
-              Explore Local Preview
-            </Button>
-            <p className="text-xs text-muted">
-              Runs locally with sample subject records so you can inspect the 4-angle scan flow,
-              Three.js 3D viewer, and waste predictions immediately.
-            </p>
-          </div>
+          <div className="auth-divider">or</div>
+          <Button variant="outline" fullWidth onClick={onEnterDemo}>
+            <Compass size={19} aria-hidden="true" /> Explore local preview
+          </Button>
+          <p className="preview-note">Try hibla with sample data. No account needed.</p>
         </div>
       </main>
     </div>
