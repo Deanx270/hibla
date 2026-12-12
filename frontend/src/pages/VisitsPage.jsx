@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Scale, Sparkles } from "lucide-react";
+import { CheckCircle2, Scale, Calculator, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCutType, formatWeighingState } from "../utils/formatters";
 import {
   useSectionFocus,
   Button,
   EmptyState,
   ListRowSkeleton,
+  MetricStrip,
   PageHeader,
   SelectInput,
   StatusBanner,
@@ -29,7 +30,8 @@ export default function VisitsPage({
   const [actualWeightG, setActualWeightG] = useState("");
   const [notes, setNotes] = useState("");
 
-  const [estimate, setEstimate] = useState(null);
+  const [prediction, setPrediction] = useState(null);
+  const [expanded, setExpanded] = useState(false);
   const [estimating, setEstimating] = useState(false);
   const [savingVisit, setSavingVisit] = useState(false);
   const [banner, setBanner] = useState(null);
@@ -69,21 +71,40 @@ export default function VisitsPage({
     };
   }, [api]);
 
+  const haircut = {
+    pre_cut_length_cm: Number(preCutLengthCm),
+    hair_density_level: densityLevel,
+    hair_texture: hairTexture,
+    length_removed_cm: Number(lengthRemovedCm),
+    wet_or_dry: wetOrDry,
+  };
+  const inputs = {
+    ...haircut,
+    sex: profile?.sex || "female",
+    cut_type: cutType,
+    use_history_calibration: true,
+  };
+
+  // Match the request snapshot, including the history used for calibration.
+  // Editing notes, entering a weight or hiding the result keeps it valid.
+  const inputKey = JSON.stringify(inputs);
+  const estimate = prediction?.key === inputKey && prediction.history === visits
+    ? prediction.result
+    : null;
+  const visible = !!estimate && expanded;
+  const ToggleIcon = visible ? ChevronUp : ChevronDown;
+
   async function handleEstimate() {
+    if (estimate) {
+      setExpanded(!expanded);
+      return;
+    }
     setEstimating(true);
     setBanner(null);
     try {
-      const res = await api.predictWaste({
-        sex: profile?.sex || "female",
-        pre_cut_length_cm: Number(preCutLengthCm),
-        hair_density_level: densityLevel,
-        hair_texture: hairTexture,
-        cut_type: cutType,
-        length_removed_cm: Number(lengthRemovedCm),
-        wet_or_dry: wetOrDry,
-        use_history_calibration: true,
-      });
-      setEstimate(res);
+      const result = await api.predictWaste(inputs);
+      setPrediction({ key: inputKey, history: visits, result });
+      setExpanded(true);
     } catch (err) {
       setBanner({ tone: "error", text: err.message });
     } finally {
@@ -98,12 +119,8 @@ export default function VisitsPage({
     try {
       const saved = await api.createVisit({
         is_synthetic: false,
-        pre_cut_length_cm: Number(preCutLengthCm),
-        hair_density_level: densityLevel,
-        hair_texture: hairTexture,
+        ...haircut,
         chosen_cut_type: cutType,
-        length_removed_cm: Number(lengthRemovedCm),
-        wet_or_dry: wetOrDry,
         predicted_weight_g: estimate ? estimate.predicted_weight_g : null,
         actual_weight_g: actualWeightG ? Number(actualWeightG) : null,
         notes: notes.trim() || null,
@@ -181,7 +198,7 @@ export default function VisitsPage({
             <TextInput
               name="length_removed_cm"
               type="number"
-              step="0.2"
+              step="0.1"
               min="0.2"
               max="120"
               inputMode="decimal"
@@ -264,9 +281,25 @@ export default function VisitsPage({
           </div>
 
           <div className="row-wrap">
-            <Button type="button" variant="outline" loading={estimating} onClick={handleEstimate}>
-              <Sparkles size={17} aria-hidden="true" />
-              <span>Estimate clippings (g)</span>
+            <Button
+              variant="outline"
+              loading={estimating}
+              onClick={handleEstimate}
+              aria-expanded={visible}
+              aria-controls="clipping-estimate"
+            >
+              <span className="estimate-label">
+                <span aria-hidden={!!estimate}>
+                  <Calculator size={17} aria-hidden="true" />
+                  Estimate clippings (g)
+                </span>
+                {estimate && (
+                  <span>
+                    <ToggleIcon size={17} aria-hidden="true" />
+                    {visible ? "Hide estimate" : "Show estimate"}
+                  </span>
+                )}
+              </span>
             </Button>
             <Button type="submit" loading={savingVisit}>
               <Scale size={17} aria-hidden="true" />
@@ -275,34 +308,28 @@ export default function VisitsPage({
           </div>
         </form>
 
-        {estimate ? (
-          <div className="result-block" aria-live="polite">
-            <div className="row-between">
-              <strong>Module 1 Pre-Cut Prediction</strong>
-              <span className="badge badge--primary mono">{estimate.model_version}</span>
+        <div id="clipping-estimate" hidden={!visible} aria-live="polite">
+          {visible && (
+            <div className="result-block">
+              <div className="row-between">
+                <strong>Clipping estimate</strong>
+                <span className="badge badge--primary mono">{estimate.model_version}</span>
+              </div>
+              <MetricStrip items={[
+                { label: "Predicted weight", value: `${estimate.predicted_weight_g} g` },
+                {
+                  label: "Expected range",
+                  value: `${estimate.expected_range_min_g}–${estimate.expected_range_max_g} g`,
+                },
+                {
+                  label: "History calibration",
+                  value: estimate.history_calibrated ? `${estimate.calibration_factor}×` : "Unadjusted",
+                  hint: `${estimate.history_sample_count} weighed visit${estimate.history_sample_count === 1 ? "" : "s"}`,
+                },
+              ]} />
             </div>
-            <div className="metric-strip">
-              <div className="metric-cell">
-                <span className="metric-label">Predicted mass</span>
-                <span className="metric-value text-2xl">{estimate.predicted_weight_g} g</span>
-              </div>
-              <div className="metric-cell">
-                <span className="metric-label">Expected range</span>
-                <span className="metric-value text-lg">
-                  {estimate.expected_range_min_g}–{estimate.expected_range_max_g} g
-                </span>
-              </div>
-              <div className="metric-cell">
-                <span className="metric-label">History calibration</span>
-                <span className="text-sm">
-                  {estimate.history_calibrated
-                    ? `${estimate.calibration_factor}x across ${estimate.history_sample_count} visits`
-                    : `Unadjusted baseline (${estimate.history_sample_count} weighed)`}
-                </span>
-              </div>
-            </div>
-          </div>
-        ) : null}
+          )}
+        </div>
       </section>
 
       {/* Visit History & Post-Cut Weight Recording */}

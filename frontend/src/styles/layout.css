@@ -323,7 +323,25 @@
   padding: var(--space-4);
 }
 
+/* The initial label reserves the same width for Show and Hide. */
+.estimate-label {
+  display: grid;
+}
+
+.estimate-label > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.estimate-label > [aria-hidden="true"] {
+  visibility: hidden;
+}
+
 .result-block {
+  container-type: inline-size;
   background: var(--color-surface-low);
   border: 1px solid var(--color-border-hairline);
   border-radius: var(--card-radius);
@@ -409,6 +427,27 @@
 .metric-hint {
   font-size: var(--text-xs);
   color: var(--color-ink-secondary);
+}
+
+/* Adapt to the result panel width, including layouts with a sidebar. */
+.metric-strip:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  & .metric-value {
+    font-size: var(--text-xl);
+  }
+
+  @container (max-width: 40rem) {
+    grid-template-columns: minmax(0, 1fr);
+
+    & .metric-cell {
+      border: 0;
+    }
+
+    & .metric-cell + .metric-cell {
+      border-top: 1px solid var(--color-border-hairline);
+    }
+  }
 }
 
 /* Buttons */
