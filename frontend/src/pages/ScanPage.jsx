@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, CheckCircle2, Sparkles, Trash2 } from "lucide-react";
 import { uploadToPrivateSignedUrl } from "../services/supabase";
 import { analyzeFrontPhoto } from "../services/visionMediaPipe";
@@ -54,6 +54,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
 
   const [scans, setScans] = useState([]);
   const [loadingScans, setLoadingScans] = useState(true);
+  const colorInputRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -390,16 +391,27 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
               <label className="field-label" htmlFor="hair-color-input">
                 Detected hair color
               </label>
-              <div className="color-field-box">
-                <input
-                  id="hair-color-input"
-                  name="detected_hair_color_hex"
-                  type="color"
-                  className="color-picker-input"
-                  value={hairColorHex}
-                  onChange={(e) => setHairColorHex(e.target.value.toUpperCase())}
-                />
-                <span className="mono text-sm">{hairColorHex}</span>
+              <div
+                className="color-field-box"
+                onClick={(e) => {
+                  if (e.target !== colorInputRef.current) {
+                    colorInputRef.current?.click();
+                  }
+                }}
+              >
+                <span className="color-field-value">
+                  <input
+                    ref={colorInputRef}
+                    id="hair-color-input"
+                    name="detected_hair_color_hex"
+                    type="color"
+                    className="color-picker-input"
+                    value={hairColorHex}
+                    onChange={(e) => setHairColorHex(e.target.value.toUpperCase())}
+                  />
+                  <span className="mono text-sm">{hairColorHex}</span>
+                </span>
+                <span className="text-xs text-muted">Pick color</span>
               </div>
               <span className="field-hint">Tints the 3D hair preview</span>
             </div>

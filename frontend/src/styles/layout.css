@@ -625,32 +625,59 @@
 .color-field-box {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  inline-size: fit-content;
-  min-inline-size: 164px;
+  inline-size: 100%;
+  block-size: var(--target-size);
   min-block-size: var(--target-size);
-  padding: 0.25rem 0.875rem 0.25rem 0.375rem;
+  padding: 0 0.875rem 0 0.625rem;
   background: var(--color-surface);
   border: 1.5px solid var(--color-input-border);
   border-radius: var(--input-radius);
+  cursor: pointer;
   transition: border-color var(--duration-fast) var(--ease-standard),
     box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.color-picker-input {
-  inline-size: 36px;
-  block-size: 32px;
-  min-block-size: 32px;
+.color-field-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+input[type="color"].color-picker-input {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 24px;
+  block-size: 24px;
+  min-inline-size: 24px;
+  min-block-size: 24px;
   padding: 0;
   border: 1px solid var(--color-border-strong);
   border-radius: 4px;
+  overflow: hidden;
   background: transparent;
   cursor: pointer;
 }
 
-.color-picker-input--standalone {
+input[type="color"].color-picker-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"].color-picker-input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 3px;
+}
+
+input[type="color"].color-picker-input::-moz-color-swatch {
+  border: 0;
+  border-radius: 3px;
+}
+
+input[type="color"].color-picker-input--standalone {
   inline-size: 48px;
   block-size: var(--target-size);
+  min-inline-size: 48px;
   min-block-size: var(--target-size);
   padding: 4px;
   border: 1.5px solid var(--color-input-border);

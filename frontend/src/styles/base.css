@@ -92,7 +92,7 @@ textarea {
 button,
 select,
 textarea,
-input:not([type="checkbox"], [type="radio"]),
+input:not([type="checkbox"], [type="radio"], [type="color"]),
 [role="button"],
 nav a {
   min-block-size: var(--target-size);
