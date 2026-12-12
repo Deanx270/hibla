@@ -1,0 +1,13 @@
+name = "hibla-keepalive"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Free-tier Cron Triggers:
+# 1. Every 10 minutes: ping Render /health to keep the FastAPI container warm
+# 2. Twice weekly (Mon & Thu 09:00 UTC): ping /health/db to keep Supabase PostgreSQL active
+[triggers]
+crons = ["*/10 * * * *", "0 9 * * 1,4"]
+
+# Configure secrets before deploying (never commit real URLs or tokens):
+#   npx wrangler secret put RENDER_API_URL
+#   npx wrangler secret put HEALTH_PING_TOKEN
