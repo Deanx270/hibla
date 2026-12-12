@@ -82,18 +82,17 @@ export default function OverviewPage({ api, profile, onNavigate }) {
 
   return (
     <div className="stack-md overview">
-      <div className="overview-cover">
-        <PageHeader
-          title="Your hair overview"
-          subtitle="Track growth, donations, and clipping waste."
-          actions={
-            <Button onClick={() => onNavigate("scan")}>
-              <Camera size={17} aria-hidden="true" />
-              <span>New 4-angle scan</span>
-            </Button>
-          }
-        />
-      </div>
+      <PageHeader
+        title="Your hair overview"
+        subtitle="Track growth, donations, and clipping waste."
+        actions={
+          <Button onClick={() => onNavigate("scan")}>
+            <Camera size={17} aria-hidden="true" />
+            <span>New 4-angle scan</span>
+          </Button>
+        }
+      />
+
 
       {missingProfile ? (
         <StatusBanner tone="warning">

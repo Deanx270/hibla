@@ -1,9 +1,9 @@
-export default function HiblaLogo({ size = 28 }) {
+export default function HiblaLogo() {
   return (
     <span className="hibla-logo">
       <svg
-        width={size}
-        height={size}
+        width="0.77em"
+        height="0.77em"
         viewBox="0 0 32 32"
         fill="none"
         aria-hidden="true"

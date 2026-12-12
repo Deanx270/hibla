@@ -4,24 +4,23 @@
 
 :root {
   /* 1. Reference Tokens */
-  --ref-cream-100: #FFFFFF;
-  --ref-cream-200: #FAF8F5;
-  --ref-cream-300: #F6F1EB;
-  --ref-cream-400: #E7DFD3;
-  --ref-cream-500: #DDD2C5;
+  --ref-mineral-100: #FFFFFF;
+  --ref-mineral-300: #EAF0F1;
+  --ref-mineral-400: #CFDCDD;
+  --ref-mineral-500: #B9CCCE;
 
-  --ref-ink-900: #1E1916;
-  --ref-ink-700: #4E443E;
-  --ref-ink-600: #665A52;
-  --ref-ink-500: #7A6F67;
+  --ref-ink-900: #182527;
+  --ref-ink-700: #354B50;
+  --ref-ink-600: #506568;
+  --ref-ink-500: #687D80;
 
-  --ref-terracotta-700: #82361C;
-  --ref-terracotta-600: #974125;
-  --ref-terracotta-100: #F8ECE6;
+  --ref-petrol-700: #082F37;
+  --ref-petrol-600: #153F48;
+  --ref-petrol-100: #E2EFF0;
 
-  --ref-sage-700: #234936;
-  --ref-sage-600: #2F5D46;
-  --ref-sage-100: #E8F1EC;
+  --ref-eucalyptus-700: #285951;
+  --ref-eucalyptus-600: #39766F;
+  --ref-eucalyptus-100: #E4F2ED;
 
   --ref-amber-700: #80510D;
   --ref-amber-100: #FCF4E4;
@@ -29,45 +28,47 @@
   --ref-crimson-700: #A12622;
   --ref-crimson-100: #FCECEB;
 
-  --ref-font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
-  --ref-font-sans: "DM Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ref-font-wordmark: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --ref-font-sans: "Instrument Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --ref-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* 2. Semantic Tokens */
-  --color-canvas: var(--ref-cream-200);
-  --color-surface: var(--ref-cream-100);
-  --color-surface-low: var(--ref-cream-300);
-  --color-surface-high: var(--ref-cream-400);
-  --color-surface-stage: #EFE9DF;
+  --color-canvas: var(--ref-mineral-100);
+  --color-surface: var(--ref-mineral-100);
+  --color-surface-low: var(--ref-mineral-300);
+  --color-surface-high: var(--ref-mineral-400);
+  --color-surface-stage: var(--ref-mineral-300);
 
   --color-ink: var(--ref-ink-900);
   --color-ink-secondary: var(--ref-ink-700);
   --color-ink-muted: var(--ref-ink-600);
 
-  --color-primary: var(--ref-terracotta-600);
-  --color-primary-hover: var(--ref-terracotta-700);
-  --color-primary-tint: var(--ref-terracotta-100);
-  --color-on-primary: var(--ref-cream-100);
+  --color-primary: var(--ref-petrol-600);
+  --color-primary-hover: var(--ref-petrol-700);
+  --color-primary-tint: var(--ref-petrol-100);
+  --color-on-primary: var(--ref-mineral-100);
 
-  --color-secondary: var(--ref-sage-600);
-  --color-secondary-hover: var(--ref-sage-700);
-  --color-secondary-tint: var(--ref-sage-100);
-  --color-on-secondary: var(--ref-cream-100);
+  --color-secondary: var(--ref-eucalyptus-600);
+  --color-secondary-hover: var(--ref-eucalyptus-700);
+  --color-secondary-tint: var(--ref-eucalyptus-100);
+  --color-on-secondary: var(--ref-mineral-100);
 
   --color-success: #255C3E;
-  --color-success-bg: var(--ref-sage-100);
+  --color-success-bg: var(--ref-eucalyptus-100);
   --color-warning: var(--ref-amber-700);
   --color-warning-bg: var(--ref-amber-100);
   --color-error: var(--ref-crimson-700);
   --color-error-bg: var(--ref-crimson-100);
 
-  --color-border-hairline: rgba(30, 25, 22, 0.12);
-  --color-border-strong: rgba(30, 25, 22, 0.24);
-  --color-input-border: #BDB2AA;
-  --color-focus-ring: var(--ref-terracotta-600);
+  --color-border-hairline: rgba(21, 63, 72, 0.12);
+  --color-border-strong: rgba(21, 63, 72, 0.58);
+  --color-input-border: #728487;
+  --focus-shadow: 0 0 0 3px rgba(21, 63, 72, .2);
+  --color-focus-ring: var(--ref-petrol-600);
 
   /* Typography */
-  --font-display: var(--ref-font-display);
+  --font-display: var(--ref-font-sans);
+  --font-wordmark: var(--ref-font-wordmark);
   --font-sans: var(--ref-font-sans);
   --font-mono: var(--ref-font-mono);
 
@@ -90,15 +91,15 @@
   --space-12: 3rem;   /* 48px */
 
   /* Radii */
-  --radius-sm: 9px;
-  --radius-md: 16px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
   --radius-lg: 16px;
   --radius-full: 9999px;
 
   /* Subtle Neutral Shadows */
-  --shadow-xs: 0 1px 2px rgba(30, 25, 22, 0.05);
-  --shadow-sm: 0 2px 8px rgba(30, 25, 22, 0.06);
-  --shadow-md: 0 8px 24px rgba(30, 25, 22, 0.08);
+  --shadow-xs: 0 1px 2px rgba(21, 63, 72, 0.05);
+  --shadow-sm: 0 2px 8px rgba(21, 63, 72, 0.06);
+  --shadow-md: 0 8px 24px rgba(21, 63, 72, 0.08);
 
   /* Interactive & Motion */
   --target-size: 44px;

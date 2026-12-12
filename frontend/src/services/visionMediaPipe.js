@@ -177,10 +177,10 @@ export async function analyzeFrontPhoto(imageUrl) {
             greens.push(g);
             blues.push(b);
           }
-          // Warm terracotta segmentation tint overlay
-          pixels[p] = Math.round(r * 0.68 + 156 * 0.32);
-          pixels[p + 1] = Math.round(g * 0.68 + 68 * 0.32);
-          pixels[p + 2] = Math.round(b * 0.68 + 38 * 0.32);
+          // Eucalyptus overlay on the preview only
+          pixels[p] = Math.round(r * 0.68 + 57 * 0.32);
+          pixels[p + 1] = Math.round(g * 0.68 + 118 * 0.32);
+          pixels[p + 2] = Math.round(b * 0.68 + 111 * 0.32);
         }
       }
       ctx.putImageData(imgData, 0, 0);

@@ -145,7 +145,7 @@
   padding-inline: max(var(--space-1), env(safe-area-inset-left, 0px))
     max(var(--space-1), env(safe-area-inset-right, 0px));
   padding-block-end: env(safe-area-inset-bottom, 0px);
-  box-shadow: 0 -2px 10px rgba(30, 25, 22, 0.05);
+  box-shadow: 0 -2px 10px rgba(21, 63, 72, 0.05);
 }
 
 .bottom-nav-btn {
@@ -198,7 +198,7 @@
     flex-direction: column;
     justify-content: space-between;
     padding: var(--space-6) var(--space-4);
-    background: var(--color-surface);
+    background: var(--color-surface-low);
     border-inline-end: 1px solid var(--color-border-hairline);
   }
 
@@ -241,7 +241,7 @@
 
 .sidebar-nav-btn[aria-current="page"] {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-on-primary);
   font-weight: 600;
 }
 
@@ -270,17 +270,18 @@
 .hibla-logo {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  text-decoration: none;
-  color: var(--color-ink);
+  gap: .06em;
+  color: var(--color-primary);
+  font-family: var(--font-wordmark);
+  font-size: 2.125rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.035em;
 }
 
-.hibla-wordmark {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
+.hibla-logo svg {
+  transform: translateY(-.13em);
+  flex-shrink: 0;
 }
 
 /* Page Header */
@@ -295,7 +296,7 @@
 }
 
 .page-title {
-  font-size: clamp(2.1rem, 3.6vw, 3rem);
+  font-size: clamp(1.75rem, 2.8vw, 2.25rem);
   line-height: 1.1;
 }
 
@@ -312,7 +313,7 @@
   border: 1px solid var(--color-border-hairline);
   border-radius: var(--card-radius);
   padding: var(--space-5);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
 }
 
 .surface-subtle {
@@ -333,7 +334,7 @@
 }
 
 .section-heading {
-  font-size: 1.65rem;
+  font-size: 1.25rem;
   margin-bottom: var(--space-2);
 }
 
@@ -475,7 +476,7 @@
 }
 
 .btn-sm {
-  min-block-size: 40px;
+  min-block-size: var(--target-size);
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-xs);
 }
@@ -503,6 +504,7 @@
 }
 
 /* Forms */
+.input-control::placeholder { color: var(--color-ink-muted); opacity: 1; }
 .form-stack {
   display: flex;
   flex-direction: column;
@@ -579,7 +581,7 @@
   -webkit-appearance: none;
   appearance: none;
   padding-inline-end: 2.5rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234E443E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23354B50' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.875rem center;
   background-size: 16px 16px;
@@ -597,7 +599,7 @@
 .color-field-box:focus-within {
   outline: 2px solid transparent;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(156, 68, 38, 0.22);
+  box-shadow: var(--focus-shadow);
 }
 
 .input-control[aria-invalid="true"],
@@ -1031,7 +1033,7 @@ input[type="color"].color-picker-input--standalone {
 }
 
 .hibla-dialog::backdrop {
-  background: rgba(30, 25, 22, 0.45);
+  background: rgba(21, 63, 72, 0.45);
 }
 
 .dialog-grabber {
@@ -1121,35 +1123,26 @@ input[type="color"].color-picker-input--standalone {
 /* Sign in */
 .auth-screen {
   display: grid;
-  grid-template-columns: 52% 1fr;
+  grid-template-columns: 50% minmax(0, 1fr);
   min-height: 100dvh;
-  background: #fffcf8;
 }
 .auth-intro {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(36px, 4.5vw, 88px);
-  color: white;
-  background: linear-gradient(160deg, #1e0d064d, transparent 33%),
-    linear-gradient(transparent 36%, #190c0599 86%),
-    #462419 url(/strand.webp) right 24% / cover no-repeat;
+  color: var(--color-on-primary);
+  background: var(--color-ink) url(/hair-waves.webp) center / cover no-repeat;
 }
-.auth-intro .hibla-logo { color: inherit; }
-.auth-intro .hibla-wordmark { font-size: 2.9rem; }
-.auth-copy h1 {
-  color: inherit;
-  font-size: clamp(4rem, 6.4vw, 8rem);
-  line-height: .98;
-  font-weight: 400;
-  letter-spacing: -.05em;
-}
-.auth-copy em { color: #ffd5b5; }
-.auth-copy p {
-  max-width: 38ch;
-  font-size: clamp(1rem, 1.32vw, 1.35rem);
-  margin-top: 18px;
-  color: #fff7ee;
+.auth-intro .hibla-logo { color: inherit; font-size: 3.5rem; }
+.auth-intro p {
+  max-width: 31ch;
+  font-size: clamp(1.25rem, 1.95vw, 2rem);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+  text-shadow: 0 1px 4px var(--color-ink);
 }
 .auth-form-pane {
   padding: 44px 8%;
@@ -1157,7 +1150,7 @@ input[type="color"].color-picker-input--standalone {
   place-items: center;
 }
 .auth-card.form-stack { width: min(100%, 412px); gap: 20px; }
-.auth-card h2 { font-size: clamp(2.6rem, 3.7vw, 4rem); line-height: 1.06; }
+.auth-card h1 { font-size: clamp(2rem, 3vw, 2.5rem); line-height: 1.06; }
 .auth-card .text-secondary { font-size: 1rem; color: var(--color-ink-muted); }
 .auth-card form { margin-top: 10px; gap: 21px; }
 .auth-card .field { gap: 8px; }
@@ -1165,9 +1158,9 @@ input[type="color"].color-picker-input--standalone {
 .auth-card .input-control, .auth-card .btn {
   min-height: 52px;
   font-size: 1rem;
-  border-radius: 12px;
+  border-radius: var(--input-radius);
 }
-.auth-card .input-control { padding-left: 46px; border-color: #d5cbc3; }
+.auth-card .input-control { padding-left: 46px; }
 .auth-card .input-control:focus { border-color: var(--color-primary); }
 .auth-email { position: relative; }
 .auth-card .input-icon {
@@ -1210,16 +1203,14 @@ input[type="color"].color-picker-input--standalone {
   .auth-screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .auth-intro {
     padding: 20px 6%;
-    min-height: clamp(140px, 24svh, 235px);
-    background-position: center, center, right 18%;
+    min-height: clamp(112px, 19svh, 200px);
+    background-position: center 50%;
   }
-  .auth-intro .hibla-wordmark { font-size: 2rem; }
-  .auth-intro svg { width: 28px; height: 28px; }
-  .auth-copy h1 { font-size: clamp(2rem, 8.5vw, 3.3rem); margin-top: 24px; }
-  .auth-copy p { display: none; }
-  .auth-form-pane { padding: 32px 6%; }
+  .auth-intro .hibla-logo { font-size: 2.5rem; }
+  .auth-intro p { display: none; }
+  .auth-form-pane { padding: clamp(32px, 7svh, 64px) 6% 32px; align-items: start; }
   .auth-card.form-stack, .auth-card form { gap: 15px; }
-  .auth-card h2 { font-size: 2.25rem; }
+  .auth-card h1 { font-size: 2rem; }
   .auth-card form { margin-top: 4px; }
   .auth-card .input-control, .auth-card .btn { min-height: 48px; }
   .auth-card .input-icon { transform: translateY(-2px); }
@@ -1418,7 +1409,7 @@ input[type="color"].color-picker-input--standalone {
   inline-size: 16px;
   block-size: 16px;
   border-radius: var(--radius-full);
-  border: 1px solid rgba(30, 25, 22, 0.35);
+  border: 1px solid rgba(21, 63, 72, 0.35);
   vertical-align: middle;
 }
 
@@ -1459,24 +1450,13 @@ input[type="color"].color-picker-input--standalone {
 /* Workspace */
 .desktop-sidebar { overflow-y: auto; min-width: 0; }
 .desktop-sidebar .hibla-logo { margin: 8px 10px 16px; }
-.app-shell .hibla-logo svg { color: var(--color-primary); }
+.mobile-topbar .hibla-logo { font-size: 1.875rem; }
 .sidebar-nav-btn { min-height: 48px; font-size: .94rem; }
 .sidebar-footer, .mobile-topbar .btn { overflow-wrap: anywhere; }
 .mobile-topbar .btn span { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .main-inner > .stack-md { gap: 24px; }
 .section-heading.mb-0, .section-lead.mb-0 { margin-bottom: 0; }
 .page-header { padding-bottom: 0; border: none; }
-.overview-cover {
-  border-radius: 20px;
-  background: linear-gradient(90deg, #2c160f 0%, #2c160f 34%, transparent 82%),
-    #2c160f url(/strand.webp) right 16% / 68% auto no-repeat;
-  padding: clamp(24px, 3vw, 42px);
-}
-.overview-cover .page-header { align-items: start; flex-direction: column; gap: 24px; }
-.overview-cover .page-title { color: white; }
-.overview-cover .page-subtitle { color: #f9e1d4; }
-.overview-cover .btn { background: #fff6ee; color: #492212; }
-.overview-cover .btn:hover { background: #ffd6bb; }
 .metric-label { font-weight: 600; color: var(--color-primary); }
 .metric-cell { padding: clamp(14px, 1.6vw, 24px); }
 .quick-actions {
@@ -1511,10 +1491,6 @@ input[type="color"].color-picker-input--standalone {
 @media (max-width: 719px), (min-width: 840px) and (max-width: 1080px) {
   .quick-actions { grid-template-columns: minmax(0, 1fr); }
   .quick-actions button { padding: 14px; gap: 12px; }
-  .overview-cover { background-size: cover, cover; background-position: center, right 22%; }
-  .overview-cover .page-header { max-width: 65%; }
-  .overview-cover .page-subtitle { display: none; }
-  .overview-cover .btn { font-size: .82rem; padding-inline: 10px; }
   .capture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .capture-slot:last-child { grid-column: 1 / -1; }
   .capture-slot:last-child img { max-width: 150px; align-self: center; }
@@ -1523,11 +1499,9 @@ input[type="color"].color-picker-input--standalone {
   .surface-panel { padding: 16px; }
   .page-subtitle { font-size: .93rem; }
   .main-inner > .stack-md { gap: 18px; }
-  .section-heading { font-size: 1.46rem; }
+  .section-heading { font-size: 1.2rem; }
   .capture-slot { padding: 9px; }
   .capture-upload-btn { font-size: .75rem; }
-  .overview-cover { padding: 20px 16px; }
-  .overview-cover .page-title { font-size: 1.9rem; }
   .metric-label { font-size: .8rem; }
   .metric-value { font-size: 1.4rem; }
   .bottom-nav-btn[aria-current="page"] { background: var(--color-primary-tint); }

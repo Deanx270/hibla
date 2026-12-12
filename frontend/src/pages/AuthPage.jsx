@@ -84,22 +84,19 @@ export default function AuthPage({
   return (
     <div className="auth-screen">
       <section className="auth-intro" aria-label="About hibla">
-        <HiblaLogo size={41} />
-        <div className="auth-copy">
-          <h1>Every strand<br /><em>has a story.</em></h1>
-          <p>Track your hair growth, try styles in 3D, and plan your next donation.</p>
-        </div>
+        <HiblaLogo />
+        <p>Track hair growth, preview haircuts in 3D, and plan your next donation.</p>
       </section>
 
       <main className="auth-form-pane">
         <div className="auth-card form-stack">
           <div className="stack-xs">
-            <h2 className="text-2xl">
+            <h1>
               {mode === "signin" ? "Welcome back" : "Create an account"}
-            </h2>
+            </h1>
             <p className="text-secondary text-sm">
               {mode === "signin"
-                ? "Sign in to your hibla account."
+                ? "Sign in to continue to hibla."
                 : "Save your scans, measurements, and haircut history."}
             </p>
           </div>

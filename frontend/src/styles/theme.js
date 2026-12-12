@@ -6,7 +6,7 @@
 export const DEFAULT_HAIR_HEX = "#2C221E";
 
 export const VIEWER_TOKENS = {
-  background: "#EFE9DF",
+  background: "#EAF0F1",
   bustClay: "#DDD2C5",
   hemiSky: "#FFFDF9",
   hemiGround: "#B9A998",

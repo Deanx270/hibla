@@ -4,8 +4,8 @@
   "description": "AI-based hair analysis, clipping waste prediction, growth-based donation readiness, and 3D style recommendation.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F3EC",
-  "theme_color": "#F7F3EC",
+  "background_color": "#FFFFFF",
+  "theme_color": "#153F48",
   "icons": [
     {
       "src": "/icon.svg",

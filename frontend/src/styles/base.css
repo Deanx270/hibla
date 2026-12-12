@@ -33,9 +33,9 @@ h4 {
   margin: 0;
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.22;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 h1,
@@ -136,7 +136,7 @@ nav a {
 }
 
 /* Fallback checkbox/radio styling when accent-color is unsupported */
-@supports not (accent-color: #9C4426) {
+@supports not (accent-color: #153F48) {
   .choice-check-label {
     position: relative;
     padding-inline-start: 2rem;

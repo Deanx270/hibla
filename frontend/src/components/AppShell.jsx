@@ -88,7 +88,7 @@ export default function AppShell({
 
       {/* Mobile Top Header */}
       <header className="mobile-topbar">
-        <HiblaLogo size={26} />
+        <HiblaLogo />
         <button
           type="button"
           className="btn btn-outline btn-sm"
@@ -112,7 +112,7 @@ export default function AppShell({
       {/* Desktop Sidebar Rail */}
       <aside className="desktop-sidebar">
         <div>
-          <HiblaLogo size={30} />
+          <HiblaLogo />
           <nav aria-label="Primary">
             <ul className="sidebar-nav-list">
               {NAV_ITEMS.map((item) => {
