@@ -336,6 +336,11 @@ export default function HaircutViewer3D({
             <RotateCcw size={15} aria-hidden="true" />
           </button>
         </div>
+        {!webglError && (
+          <p className="text-xs text-muted">
+            Drag to rotate. Pinch or scroll to zoom. Reset restores the starting angle and zoom.
+          </p>
+        )}
       </div>
     </div>
   );

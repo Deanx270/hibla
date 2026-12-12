@@ -426,14 +426,12 @@ export default function StylesPage({
 
           <HaircutViewer3D
             templateId={activeItem.template_id}
+            hairTexture={hairTexture}
+            faceShape={faceShape}
             templateName={activeItem.name}
             hairColorHex={hairColorHex}
             onHairColorChange={setHairColorHex}
           />
-
-          <p className="text-xs text-muted">
-            Drag to rotate, pinch or scroll to zoom, or choose a camera angle above.
-          </p>
         </aside>
       </div>
     </div>
