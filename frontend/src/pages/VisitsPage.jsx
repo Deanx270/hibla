@@ -144,8 +144,8 @@ export default function VisitsPage({
   return (
     <div className="stack-md">
       <PageHeader
-        title="Haircut Visits & Clipping Waste Logger"
-        subtitle="Estimate expected dry hair clipping mass before a haircut, then record actual weighed clippings (in grams) after air-drying to calibrate future SDG 12 waste predictions."
+        title="Waste log"
+        subtitle="Estimate clipping weight before a cut, then weigh the dry clippings to improve future estimates."
       />
 
       {banner ? <StatusBanner tone={banner.tone}>{banner.text}</StatusBanner> : null}
@@ -154,7 +154,7 @@ export default function VisitsPage({
       <section className="surface-panel stack-md" aria-labelledby="waste-form-heading">
         <div className="row-between">
           <h2 id="waste-form-heading" className="section-heading mb-0">
-            1. Estimate &amp; log haircut visit
+            New haircut
           </h2>
           {prefillVisit ? (
             <span className="badge badge--primary">Pre-filled from 3D Styles</span>
@@ -305,7 +305,7 @@ export default function VisitsPage({
       {/* Visit History & Post-Cut Weight Recording */}
       <section className="surface-panel stack-md" aria-labelledby="visits-history-heading">
         <h2 id="visits-history-heading" className="section-heading mb-0">
-          2. Recorded haircut visits &amp; post-cut weighing
+          Visit history &amp; weights
         </h2>
 
         {loadingVisits ? (
