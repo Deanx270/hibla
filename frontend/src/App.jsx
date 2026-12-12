@@ -14,6 +14,7 @@ import { SkeletonBlock } from "./components/ui";
 export default function App() {
   const [authState, setAuthState] = useState("loading"); // loading | auth | demo | ready
   const [session, setSession] = useState(null);
+  const [section, setSection] = useState(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [profile, setProfile] = useState(null);
   const [latestScan, setLatestScan] = useState(null);
@@ -159,7 +160,10 @@ export default function App() {
   return (
     <AppShell
       activeTab={activeTab}
-      onSelectTab={setActiveTab}
+      onSelectTab={(tab) => {
+        setSection(null);
+        setActiveTab(tab);
+      }}
       profile={profile}
       isDemo={authState === "demo"}
       onUpdateProfile={handleUpdateProfile}
@@ -172,7 +176,10 @@ export default function App() {
         <OverviewPage
           api={activeApi}
           profile={profile}
-          onNavigate={setActiveTab}
+          onNavigate={(tab, headingId) => {
+            setSection(headingId || null);
+            setActiveTab(tab);
+          }}
         />
       ) : null}
 
@@ -191,6 +198,7 @@ export default function App() {
           profile={profile}
           latestScan={latestScan}
           onPrefillWasteVisit={(prefill) => {
+            setSection(null);
             setPrefillVisit(prefill);
             setActiveTab("visits");
           }}
@@ -199,6 +207,7 @@ export default function App() {
 
       {activeTab === "donation" ? (
         <DonationPage
+          section={section}
           api={activeApi}
           latestScan={latestScan}
           onNotify={setToastMessage}
@@ -207,6 +216,7 @@ export default function App() {
 
       {activeTab === "visits" ? (
         <VisitsPage
+          section={section}
           api={activeApi}
           profile={profile}
           prefillVisit={prefillVisit}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Scale, Sparkles } from "lucide-react";
 import { formatCutType, formatWeighingState } from "../utils/formatters";
 import {
+  useSectionFocus,
   Button,
   EmptyState,
   ListRowSkeleton,
@@ -12,6 +13,7 @@ import {
 } from "../components/ui";
 
 export default function VisitsPage({
+  section,
   api,
   profile,
   prefillVisit,
@@ -34,6 +36,7 @@ export default function VisitsPage({
 
   const [visits, setVisits] = useState([]);
   const [loadingVisits, setLoadingVisits] = useState(true);
+  useSectionFocus(section, loadingVisits);
   const [weightDrafts, setWeightDrafts] = useState({});
   const [updatingId, setUpdatingId] = useState(null);
 
@@ -304,7 +307,7 @@ export default function VisitsPage({
 
       {/* Visit History & Post-Cut Weight Recording */}
       <section className="surface-panel stack-md" aria-labelledby="visits-history-heading">
-        <h2 id="visits-history-heading" className="section-heading mb-0">
+        <h2 id="visits-history-heading" tabIndex={-1} className="section-heading mb-0">
           Visit history &amp; weights
         </h2>
 

@@ -1,3 +1,4 @@
+import GrowthChartSvg from "../components/GrowthChartSvg";
 import { useEffect, useState } from "react";
 import { ArrowRight, Camera, HeartHandshake, Scale, Scissors } from "lucide-react";
 import {
@@ -8,12 +9,12 @@ import {
   StatusBanner,
 } from "../components/ui";
 import {
-  formatGrowthMode,
   formatModelName,
   formatOrganization,
 } from "../utils/formatters";
 
 export default function OverviewPage({ api, profile, onNavigate }) {
+  const [history, setHistory] = useState(null);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,6 +22,10 @@ export default function OverviewPage({ api, profile, onNavigate }) {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    api.listMeasurements(500).then(
+      (rows) => { if (active) setHistory(rows); },
+      () => { if (active) setHistory(false); }
+    );
     api
       .getAnalyticsSummary()
       .then((res) => {
@@ -42,19 +47,19 @@ export default function OverviewPage({ api, profile, onNavigate }) {
   const kpiItems = summary
     ? [
         {
-          label: "Clippings weighed",
-          value: `${summary.total_weighed_clippings_g} g`,
-          hint: `${summary.weighed_visit_count} of ${summary.real_visit_count} visits weighed`,
-        },
-        {
-          label: "Mean absolute error",
-          value: summary.mean_abs_error_g != null ? `${summary.mean_abs_error_g} g` : "Pending",
-          hint: "Predicted vs. weighed",
+          label: "Latest length",
+          value: summary.latest_length_cm != null ? `${summary.latest_length_cm} cm` : "—",
+          hint: summary.measurement_count ? `${summary.measurement_count} measurement${summary.measurement_count === 1 ? "" : "s"}` : "No measurements yet",
         },
         {
           label: "Monthly growth",
-          value: `${summary.estimated_growth_rate_cm_per_month} cm/mo`,
-          hint: formatGrowthMode(summary.growth_estimation_mode),
+          value: `${summary.estimated_growth_rate_cm_per_month} cm`,
+          hint: summary.growth_estimation_mode === "personalized_empirical_bayes" ? "Personal estimate" : "Baseline estimate",
+        },
+        {
+          label: "Clippings weighed",
+          value: `${summary.total_weighed_clippings_g} g`,
+          hint: `${summary.weighed_visit_count} of ${summary.real_visit_count} visits weighed`,
         },
         {
           label: "Donation status",
@@ -71,11 +76,22 @@ export default function OverviewPage({ api, profile, onNavigate }) {
       ]
     : [];
 
+  const pending = summary ? summary.real_visit_count - summary.weighed_visit_count : 0;
   const workflowSteps = [
-    { tab: "scan", icon: Camera, title: "Scan hair", detail: "Add photos from four angles." },
-    { tab: "styles", icon: Scissors, title: "Try styles", detail: "Preview a haircut in 3D." },
-    { tab: "donation", icon: HeartHandshake, title: "Plan a donation", detail: "Check your length and timeline." },
-    { tab: "visits", icon: Scale, title: "Log a haircut", detail: "Estimate and weigh clippings." },
+    {
+      tab: "visits", icon: Scale, section: pending ? "visits-history-heading" : null,
+      title: pending ? "Record dry weight" : "Log a haircut",
+      detail: pending ? `${pending} visit${pending === 1 ? "" : "s"} awaiting weight` : "Estimate and weigh clippings",
+    },
+    {
+      tab: "styles", icon: Scissors, title: "Preview styles in 3D",
+      detail: summary?.scan_count ? "Use your latest scan" : "Choose your hair profile",
+    },
+    {
+      tab: "donation", icon: HeartHandshake, section: "assess-heading",
+      title: summary?.donation_organization ? "Review donation plan" : "Set a donation goal",
+      detail: summary?.donation_organization ? formatOrganization(summary.donation_organization) : "Choose a program and target length",
+    },
   ];
 
   const bench = summary?.ml_benchmark;
@@ -83,8 +99,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
   return (
     <div className="stack-md overview">
       <PageHeader
-        title="Your hair overview"
-        subtitle="Track growth, donations, and clipping waste."
+        title="Overview"
         actions={
           <Button onClick={() => onNavigate("scan")}>
             <Camera size={17} aria-hidden="true" />
@@ -92,7 +107,6 @@ export default function OverviewPage({ api, profile, onNavigate }) {
           </Button>
         }
       />
-
 
       {missingProfile ? (
         <StatusBanner tone="warning">
@@ -103,30 +117,55 @@ export default function OverviewPage({ api, profile, onNavigate }) {
 
       {error ? <StatusBanner tone="error">{error}</StatusBanner> : null}
 
-      {loading ? <MetricStripSkeleton /> : <MetricStrip items={kpiItems} />}
+      {loading ? <MetricStripSkeleton /> : summary && <MetricStrip items={kpiItems} />}
 
-      <section aria-labelledby="workflow-heading">
-        <h2 id="workflow-heading" className="section-heading">Quick actions</h2>
-        <div className="quick-actions">
-          {workflowSteps.map(({ tab, icon: Icon, title, detail }) => (
-            <button key={tab} onClick={() => onNavigate(tab)}>
-              <Icon className="action-icon" size={42} aria-hidden="true" />
-              <span>
-                <strong>{title}</strong>
-                <span className="text-sm text-secondary">{detail}</span>
-              </span>
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      </section>
+      <div className="split-workspace">
+        <section className="stack-sm" aria-labelledby="length-heading">
+          <div className="row-between">
+            <h2 id="length-heading" className="section-heading mb-0">Length history</h2>
+            <Button variant="outline" size="sm" onClick={() => onNavigate("donation", "measurement-heading")}>
+              Log measurement
+            </Button>
+          </div>
+          {history === null ? (
+            <p role="status">Loading measurements…</p>
+          ) : history === false ? (
+            <StatusBanner tone="error">Couldn’t load length history.</StatusBanner>
+          ) : history.length ? (
+            <GrowthChartSvg measurements={history} />
+          ) : (
+            <p className="section-lead">Log your first dry hair measurement to start tracking growth.</p>
+          )}
+        </section>
+        <section aria-labelledby="workflow-heading">
+          <h2 id="workflow-heading" className="section-heading">Next steps</h2>
+          <div className="quick-actions">
+            {workflowSteps.map(({ tab, icon: Icon, title, detail, section }) => (
+              <button key={tab} onClick={() => onNavigate(tab, section)}>
+                <Icon size={20} aria-hidden="true" />
+                <span>
+                  <strong>{title}</strong>
+                  <span className="text-sm text-secondary">{detail}</span>
+                </span>
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {summary?.mean_abs_error_g != null && (
+        <p className="text-sm text-secondary">
+          Your clipping weight predictions differ from measured weights by <strong>{summary.mean_abs_error_g} g</strong> on average (mean absolute error).
+        </p>
+      )}
 
       {/* Module 1 Cross-Validation Benchmark */}
       {bench ? (
-        <section className="stack-sm" aria-labelledby="bench-heading">
-          <h2 id="bench-heading" className="section-heading mb-0">
+        <details className="benchmark">
+          <summary>
             Waste prediction benchmark
-          </h2>
+          </summary>
           <div
             className="table-scroll"
             tabIndex={0}
@@ -161,7 +200,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
               </tbody>
             </table>
           </div>
-        </section>
+        </details>
       ) : null}
     </div>
   );

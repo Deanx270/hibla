@@ -241,6 +241,16 @@ export function ListRowSkeleton({ rows = 3 }) {
   );
 }
 
+// Wait for the page data so content above the destination has its final height.
+export function useSectionFocus(headingId, loading) {
+  useEffect(() => {
+    if (loading || !headingId) return;
+    const heading = document.getElementById(headingId);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start" });
+  }, [headingId, loading]);
+}
+
 export function PageHeader({ title, subtitle, actions }) {
   return (
     <header className="page-header">

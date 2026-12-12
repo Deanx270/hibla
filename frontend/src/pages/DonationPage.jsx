@@ -1,7 +1,9 @@
+import GrowthChartSvg from "../components/GrowthChartSvg";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, HeartHandshake, Ruler } from "lucide-react";
 import { formatGrowthMode } from "../utils/formatters";
 import {
+  useSectionFocus,
   Button,
   Divider,
   EmptyState,
@@ -13,144 +15,11 @@ import {
   TextInput,
 } from "../components/ui";
 
-function GrowthChartSvg({ measurements, targetCm }) {
-  if (!measurements.length) return null;
-
-  const width = 420;
-  const height = 210;
-  const padL = 44;
-  const padR = 30;
-  const padT = 22;
-  const padB = 34;
-
-  const lengths = measurements.map((m) => Number(m.length_cm));
-  const allVals = targetCm ? [...lengths, targetCm] : lengths;
-  const minVal = Math.max(0, Math.floor(Math.min(...allVals) - 3));
-  const maxVal = Math.ceil(Math.max(...allVals) + 3);
-  const span = Math.max(1, maxVal - minVal);
-
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
-
-  const toX = (idx) =>
-    measurements.length === 1
-      ? padL + plotW / 2
-      : padL + (idx / (measurements.length - 1)) * plotW;
-  const toY = (cm) => padT + plotH - ((cm - minVal) / span) * plotH;
-
-  const polylinePts = measurements
-    .map((m, idx) => `${toX(idx).toFixed(1)},${toY(Number(m.length_cm)).toFixed(1)}`)
-    .join(" ");
-
-  const targetY = targetCm ? toY(targetCm) : null;
-
-  return (
-    <figure className="growth-figure">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Longitudinal hair length chart over time"
-        className="growth-svg"
-      >
-        {[minVal, Math.round((minVal + maxVal) / 2), maxVal].map((tick) => {
-          const y = toY(tick);
-          return (
-            <g key={tick}>
-              <line
-                x1={padL}
-                y1={y}
-                x2={width - padR}
-                y2={y}
-                stroke="var(--color-border-hairline)"
-                strokeDasharray="3 3"
-              />
-              <text
-                x={padL - 8}
-                y={y + 4}
-                textAnchor="end"
-                fontSize="14"
-                fill="var(--color-ink-secondary)"
-                fontFamily="var(--font-mono)"
-              >
-                {tick}
-              </text>
-            </g>
-          );
-        })}
-
-        {targetY !== null ? (
-          <g>
-            <line
-              x1={padL}
-              y1={targetY}
-              x2={width - padR}
-              y2={targetY}
-              stroke="var(--color-secondary)"
-              strokeWidth="1.75"
-              strokeDasharray="6 4"
-            />
-            <text
-              x={width - padR}
-              y={Math.max(14, targetY - 6)}
-              textAnchor="end"
-              fontSize="14"
-              fontWeight="600"
-              fill="var(--color-secondary)"
-            >
-              Target {targetCm.toFixed(1)} cm
-            </text>
-          </g>
-        ) : null}
-
-        {measurements.length > 1 ? (
-          <polyline
-            fill="none"
-            stroke="var(--color-primary)"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-            points={polylinePts}
-          />
-        ) : null}
-
-        {measurements.map((m, idx) => {
-          const cx = toX(idx);
-          const cy = toY(Number(m.length_cm));
-          return (
-            <g key={m.id || idx}>
-              <circle
-                cx={cx}
-                cy={cy}
-                r="5"
-                fill="var(--color-primary)"
-                stroke="var(--color-surface)"
-                strokeWidth="2"
-              />
-              <text
-                visibility={measurements.length <= 5 || idx === 0 || idx === measurements.length - 1 ? "visible" : "hidden"}
-                x={cx}
-                y={height - 10}
-                textAnchor="middle"
-                fontSize="14"
-                fill="var(--color-ink-secondary)"
-                fontFamily="var(--font-mono)"
-              >
-                {m.visit_date.slice(5)}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <figcaption className="text-xs text-muted">
-        Dry hair length in centimeters.
-        {targetCm ? " The dashed line shows your donation target." : null}
-      </figcaption>
-    </figure>
-  );
-}
-
-export default function DonationPage({ api, latestScan, onNotify }) {
+export default function DonationPage({ api, latestScan, onNotify, section }) {
   const [measurements, setMeasurements] = useState([]);
   const [loadingMeas, setLoadingMeas] = useState(true);
+
+  useSectionFocus(section, loadingMeas);
 
   // Measurement form state
   const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
@@ -179,7 +48,7 @@ export default function DonationPage({ api, latestScan, onNotify }) {
   useEffect(() => {
     let active = true;
     Promise.all([
-      api.listMeasurements().catch(() => []),
+      api.listMeasurements(500).catch(() => []),
       api.getDonationPlan().catch(() => null),
     ])
       .then(([measRows, plan]) => {
@@ -343,7 +212,7 @@ export default function DonationPage({ api, latestScan, onNotify }) {
           <Divider />
 
           <form className="form-stack" onSubmit={handleAddMeasurement}>
-            <h3 className="text-lg">Log new measurement</h3>
+            <h3 id="measurement-heading" tabIndex={-1} className="text-lg">Log new measurement</h3>
             {measError ? <StatusBanner tone="error">{measError}</StatusBanner> : null}
 
             <div className="form-grid form-grid-2">
@@ -413,7 +282,7 @@ export default function DonationPage({ api, latestScan, onNotify }) {
 
         {/* Donation / Selling Assessor */}
         <section className="surface-panel stack-md" aria-labelledby="assess-heading">
-          <h2 id="assess-heading" className="section-heading mb-0">
+          <h2 id="assess-heading" tabIndex={-1} className="section-heading mb-0">
             Donation & selling options
           </h2>
 
