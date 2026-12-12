@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, AlertTriangle, LoaderCircle, X } from "lucide-react";
 
 export function Button({
   children,
@@ -30,7 +30,12 @@ export function Button({
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? "Working…" : children}
+      {loading ? (
+        <>
+          <span className="btn-placeholder">{children}</span>
+          <LoaderCircle className="btn-spinner" size={18} aria-hidden="true" />
+        </>
+      ) : children}
     </button>
   );
 }

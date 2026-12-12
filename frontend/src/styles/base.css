@@ -11,6 +11,8 @@
 html {
   font-size: 16px;
   color-scheme: light;
+  /* Keep centered content in place when an inline result adds a scrollbar. */
+  scrollbar-gutter: stable;
   scroll-padding-bottom: calc(var(--bottom-nav-height) + var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 

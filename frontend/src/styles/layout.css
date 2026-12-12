@@ -431,7 +431,29 @@
     color var(--duration-fast) var(--ease-standard);
 }
 
-.btn:disabled,
+.btn[aria-busy="true"] {
+  position: relative;
+  cursor: progress;
+}
+
+/* Preserve the label's intrinsic width and accessible name while loading. */
+.btn-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  opacity: 0;
+}
+
+.btn-spinner {
+  position: absolute;
+  animation: button-spin .8s linear infinite;
+}
+
+@keyframes button-spin {
+  to { transform: rotate(1turn); }
+}
+
+.btn:disabled:not([aria-busy="true"]),
 .btn[aria-disabled="true"] {
   opacity: 0.58;
   cursor: not-allowed;
