@@ -103,21 +103,32 @@ function faceWidth(y, cheek, jaw) {
 function face(shape, mobile) {
   const [cheek, jaw, length] = proportions(shape);
   const resolution = mobile ? 104 : 144;
-  const geometry = loft(skull, resolution, mobile ? 104 : 128, (x, y, z) => [
-    x * faceWidth(y, cheek, jaw),
-    y + Math.min(0, y - .35) * (length - 1),
-    z,
-  ]);
+  const geometry = loft(skull, resolution, mobile ? 104 : 128, (x, y, z, forward) => {
+    // Broad overlapping forms keep the facial planes visible in studio light
+    // without tracing individual eyelids or separating the lips.
+    const u = abs(x);
+    const brow = .016 * bell(u - .11, .136) * bell(y - .424, .067);
+    const orbit = -.019 * bell(u - .125, .098) * bell(y - .349, .059);
+    const cheekbone = .029 * bell(u - .167, .111) * bell(y - .268, .088);
+    const midline = .022 * bell(x, .077) * bell(y - .29, .114);
+    const mouthVolume = .023 * bell(x, .112) * bell(y - .139, .063);
+    const chin = .019 * bell(x, .104) * bell(y - .029, .054);
+    const relief = brow + orbit + cheekbone + midline + mouthVolume + chin;
+    return [
+      x * faceWidth(y, cheek, jaw),
+      y + Math.min(0, y - .35) * (length - 1),
+      z + THREE.MathUtils.smoothstep(forward, .18, .78) * relief,
+    ];
+  });
 
-  // Keep the smooth face normals from the loft. Only the silhouette
-  // picks up the bridge and tip, without a hard shadow in front view.
+  // Preserve the soft bridge normals while sharpening the nose in profile.
   const positions = geometry.getAttribute("position");
   for (let i = 0; i < positions.count; i++) {
     const z = positions.getZ(i);
     if (z <= .2) continue;
     const x = positions.getX(i);
     const y = positions.getY(i);
-    const bridge = .041 * bell(x, .064) * bell(y - .305, .107);
+    const bridge = .021 * bell(x, .064) * bell(y - .305, .107);
     const tip = .044 * bell(x, .052) * bell(y - .241, .042);
     positions.setZ(i, z + bridge + tip);
   }
