@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Camera,
   HeartHandshake,
@@ -13,10 +13,10 @@ import { Button, Divider, ModalDialog, SelectInput, StatusBanner, TextInput, Toa
 
 export const NAV_ITEMS = [
   { id: "overview", label: "Overview", mobileLabel: "Overview", icon: LayoutDashboard },
-  { id: "scan", label: "4-Angle Scan", mobileLabel: "Scan", icon: Camera },
-  { id: "styles", label: "Styles & 3D", mobileLabel: "Styles", icon: Scissors },
-  { id: "donation", label: "Donation & Growth", mobileLabel: "Donation", icon: HeartHandshake },
-  { id: "visits", label: "Waste Log", mobileLabel: "Waste", icon: Scale },
+  { id: "scan", label: "4-angle scan", mobileLabel: "Scan", icon: Camera },
+  { id: "styles", label: "Style studio", mobileLabel: "Styles", icon: Scissors },
+  { id: "donation", label: "Donation & growth", mobileLabel: "Donation", icon: HeartHandshake },
+  { id: "visits", label: "Waste log", mobileLabel: "Waste", icon: Scale },
 ];
 
 export default function AppShell({
@@ -37,6 +37,10 @@ export default function AppShell({
   const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState(null);
   const [healthText, setHealthText] = useState(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
 
   function openProfileModal() {
     setCodeDraft(profile?.anonymized_code || "");
@@ -98,7 +102,7 @@ export default function AppShell({
 
       {isDemo ? (
         <div className="preview-strip">
-          <span>Local Preview · In-memory sample data</span>
+          <span>Local preview · Sample data</span>
           <button type="button" className="preview-strip-btn" onClick={onSignOut}>
             Sign in
           </button>
@@ -143,11 +147,11 @@ export default function AppShell({
           </div>
           <Button variant="outline" size="sm" fullWidth onClick={openProfileModal}>
             <UserCheck size={16} aria-hidden="true" />
-            <span>Profile &amp; API</span>
+            <span>Profile &amp; settings</span>
           </Button>
           <Button variant="ghost" size="sm" fullWidth onClick={onSignOut}>
             <LogOut size={16} aria-hidden="true" />
-            <span>{isDemo ? "Sign in / Exit preview" : "Sign out"}</span>
+            <span>{isDemo ? "Exit preview" : "Sign out"}</span>
           </Button>
         </div>
       </aside>
@@ -232,7 +236,7 @@ export default function AppShell({
 
           <Button type="button" variant="ghost" fullWidth onClick={onSignOut}>
             <LogOut size={16} aria-hidden="true" />
-            <span>{isDemo ? "Sign in / Exit preview" : "Sign out"}</span>
+            <span>{isDemo ? "Exit preview" : "Sign out"}</span>
           </Button>
         </form>
       </ModalDialog>

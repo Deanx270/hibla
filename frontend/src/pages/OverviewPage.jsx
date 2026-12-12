@@ -42,17 +42,17 @@ export default function OverviewPage({ api, profile, onNavigate }) {
   const kpiItems = summary
     ? [
         {
-          label: "Total weighed clippings",
+          label: "Clippings weighed",
           value: `${summary.total_weighed_clippings_g} g`,
           hint: `${summary.weighed_visit_count} of ${summary.real_visit_count} visits weighed`,
         },
         {
-          label: "Observed waste MAE",
+          label: "Mean absolute error",
           value: summary.mean_abs_error_g != null ? `${summary.mean_abs_error_g} g` : "Pending",
-          hint: "Real cut validation error",
+          hint: "Predicted vs. weighed",
         },
         {
-          label: "Growth rate estimate",
+          label: "Monthly growth",
           value: `${summary.estimated_growth_rate_cm_per_month} cm/mo`,
           hint: formatGrowthMode(summary.growth_estimation_mode),
         },
@@ -72,54 +72,28 @@ export default function OverviewPage({ api, profile, onNavigate }) {
     : [];
 
   const workflowSteps = [
-    {
-      tab: "scan",
-      icon: Camera,
-      title: "1. Capture 4-angle dry hair scan",
-      detail:
-        "Run on-device MediaPipe segmentation and face proportion checks before saving encrypted scans.",
-      cta: "Open Scan",
-    },
-    {
-      tab: "styles",
-      icon: Scissors,
-      title: "2. Inspect concern-first 3D recommendations",
-      detail:
-        "Compare ranked haircuts in Three.js tinted to your detected shade, complete with gram estimates.",
-      cta: "Open Styles & 3D",
-    },
-    {
-      tab: "donation",
-      icon: HeartHandshake,
-      title: "3. Monitor longitudinal growth & donation readiness",
-      detail:
-        "Track biweekly centimeter gains toward Hair for Hope PH (14+ in, 9 bundles = 1 wig) or Strand Up (10+ in).",
-      cta: "Open Donation",
-    },
-    {
-      tab: "visits",
-      icon: Scale,
-      title: "4. Weigh dry clippings after haircuts",
-      detail:
-        "Compare XGBoost pre-cut predictions against pocket-scale grams to support SDG 12 waste audits.",
-      cta: "Open Waste Log",
-    },
+    { tab: "scan", icon: Camera, title: "Scan hair", detail: "Add photos from four angles." },
+    { tab: "styles", icon: Scissors, title: "Try styles", detail: "Preview a haircut in 3D." },
+    { tab: "donation", icon: HeartHandshake, title: "Plan a donation", detail: "Check your length and timeline." },
+    { tab: "visits", icon: Scale, title: "Log a haircut", detail: "Estimate and weigh clippings." },
   ];
 
   const bench = summary?.ml_benchmark;
 
   return (
-    <div className="stack-md">
-      <PageHeader
-        title="Overview & SDG 12 Waste Analytics"
-        subtitle="Unified summary of hair scans, empirical-Bayes growth timing, cancer wig donation readiness, and clipping waste regression benchmarks."
-        actions={
-          <Button onClick={() => onNavigate("scan")}>
-            <Camera size={17} aria-hidden="true" />
-            <span>New 4-angle scan</span>
-          </Button>
-        }
-      />
+    <div className="stack-md overview">
+      <div className="overview-cover">
+        <PageHeader
+          title="Your hair overview"
+          subtitle="Track growth, donations, and clipping waste."
+          actions={
+            <Button onClick={() => onNavigate("scan")}>
+              <Camera size={17} aria-hidden="true" />
+              <span>New 4-angle scan</span>
+            </Button>
+          }
+        />
+      </div>
 
       {missingProfile ? (
         <StatusBanner tone="warning">
@@ -132,53 +106,27 @@ export default function OverviewPage({ api, profile, onNavigate }) {
 
       {loading ? <MetricStripSkeleton /> : <MetricStrip items={kpiItems} />}
 
-      {/* Four Modules Workflow */}
-      <section className="surface-panel stack-md" aria-labelledby="workflow-heading">
-        <div>
-          <h2 id="workflow-heading" className="section-heading">
-            Four modules, one workflow
-          </h2>
-          <p className="section-lead mb-0">
-            Follow the end-to-end process from multi-angle scanning to verified dry clipping weight.
-          </p>
+      <section aria-labelledby="workflow-heading">
+        <h2 id="workflow-heading" className="section-heading">Quick actions</h2>
+        <div className="quick-actions">
+          {workflowSteps.map(({ tab, icon: Icon, title, detail }) => (
+            <button key={tab} onClick={() => onNavigate(tab)}>
+              <Icon className="action-icon" size={42} aria-hidden="true" />
+              <span>
+                <strong>{title}</strong>
+                <span className="text-sm text-secondary">{detail}</span>
+              </span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          ))}
         </div>
-
-        <ul className="hairline-list">
-          {workflowSteps.map((step) => {
-            const Icon = step.icon;
-            return (
-              <li key={step.tab} className="hairline-list-item">
-                <div className="workflow-row-lead">
-                  <Icon
-                    size={20}
-                    aria-hidden="true"
-                    className="workflow-row-icon"
-                  />
-                  <div className="stack-xs">
-                    <strong>{step.title}</strong>
-                    <span className="text-sm text-secondary">{step.detail}</span>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="workflow-action-btn"
-                  onClick={() => onNavigate(step.tab)}
-                >
-                  <span>{step.cta}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
       </section>
 
       {/* Module 1 Cross-Validation Benchmark */}
       {bench ? (
         <section className="stack-sm" aria-labelledby="bench-heading">
           <h2 id="bench-heading" className="section-heading mb-0">
-            Module 1 Offline Cross-Validation Benchmark
+            Waste prediction benchmark
           </h2>
           <div
             className="table-scroll"
@@ -188,8 +136,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
           >
             <table className="data-table">
               <caption>
-                Physics-grounded training benchmark (5-fold StratifiedKFold) — SDG 12 clipping
-                waste regression
+                SDG 12 · Model performance on training data using five-fold cross-validation
               </caption>
               <thead>
                 <tr>
