@@ -49,15 +49,19 @@
 ├── docs/
 │   ├── architecture.md           # Full 4-module design, data flow, DB schema & keep-alive
 │   ├── data-collection-guide.md  # 2-subject (1M, 1F) protocol & physics synthetic spec
-│   └── evaluation-plan.md        # Male/female benchmarks (Kaggle, HF, real subjects)
+│   ├── deployment-guide.md       # Step-by-step free Render, Cloudflare & keep-alive setup
+│   ├── evaluation-plan.md        # Male/female benchmarks (Kaggle, HF, real subjects)
+│   └── supabase-setup.md         # Live Supabase Auth, PostgreSQL & private Storage guide
 ├── data/
 │   ├── schemas/                  # JSON schemas & anonymized synthetic CSV fixture
 │   └── raw/                      # GITIGNORED — never commit real volunteer photos
 ├── frontend/                     # Vite + React + Three.js PWA
 ├── backend/                      # FastAPI API, auth, business logic, tabular inference
 ├── ml/                           # Colab training notebooks, scripts, exported artifacts
-└── infra/
-    └── keepalive-worker/         # Cloudflare Worker cron keep-alive script
+├── infra/
+│   └── keepalive-worker/         # Cloudflare Worker cron keep-alive script & unit tests
+├── .github/workflows/ci.yml      # Automated backend, frontend, worker & hygiene CI
+└── render.yaml                   # Render Free Tier blueprint for FastAPI API
 ```
 
 ---
@@ -70,9 +74,10 @@ This is a **public repository**. Real participant photos, personal information, 
 
 ## Implementation Roadmap
 
-- **Phase 0:** Repository scaffolding, security controls, architecture & evaluation specs, and longitudinal baseline data setup.
-- **Phase 1:** FastAPI core backend, Supabase Auth/PostgreSQL/Private Storage schema, and scan/visit logging endpoints.
-- **Phase 2:** Module 1 (Waste Regression RF/XGBoost + Ridge baseline) & Module 2 (Donation eligibility, selling report, and longitudinal growth estimator).
-- **Phase 3:** Module 3 (Browser MediaPipe + Colab-trained INT8 MobileNetV2 ONNX) & Kaggle/Hugging Face male-vs-female benchmarking.
-- **Phase 4:** Module 4 (Concern-aware style ranker + Three.js 3D viewer + Colab Hunyuan3D-2mv/SF3D `.glb` pipeline) & Vite/React PWA frontend.
-- **Phase 5:** SDG 12 & growth analytics dashboard, longitudinal evaluation, keep-alive deployment, and final security audit.
+- [x] **Phase 0:** Repository scaffolding, security controls, architecture & evaluation specs, and longitudinal baseline data setup.
+- [x] **Phase 1:** FastAPI core backend, Supabase Auth/PostgreSQL/Private Storage schema, and scan/visit logging endpoints.
+- [x] **Phase 2:** Module 1 (Waste Regression RF/XGBoost + Ridge baseline) & Module 2 (Donation eligibility, selling report, and longitudinal growth estimator).
+- [x] **Phase 3:** Colab notebooks for INT8 MobileNetV2 ONNX (`03`), Hunyuan3D-2mv/SF3D (`04`), and Kaggle/Hugging Face male-vs-female benchmarking (`05`), plus browser MediaPipe & ONNX pipelines.
+- [x] **Phase 4:** Module 4 (Concern-aware style ranker + Three.js 3D viewer) & mobile-first Vite/React PWA frontend.
+- [x] **Phase 5 (Tooling Ready):** SDG 12 & growth analytics dashboard, Render + Cloudflare Pages configs, Cloudflare Workers keep-alive automation, GitHub Actions CI, and deployment guide (`docs/deployment-guide.md`).
+- [ ] **Remaining Field & Cloud Milestones:** Collect baseline & follow-up photos/weights from `subject_m01` and `subject_f01`, run Colab Notebooks `03`–`05` on real captures, and publish Render + Cloudflare Pages + Workers live.
