@@ -1534,3 +1534,12 @@ input[type="color"].color-picker-input--standalone {
 }
 
 #viewer-heading { scroll-margin-top: 80px; }
+
+/* Keep measurements readable when the growth panel is narrower than the table. */
+[aria-labelledby="growth-heading"] { container-type: inline-size; }
+.measurement-list.hairline-list { display: none; }
+@container (max-width: 480px) {
+  .table-scroll.measurements { display: none; }
+  .measurement-list.hairline-list { display: block; }
+  .measurement-list .stack-xs { flex: 1 1 120px; min-width: 0; }
+}

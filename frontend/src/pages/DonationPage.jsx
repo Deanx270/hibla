@@ -16,10 +16,10 @@ import {
 function GrowthChartSvg({ measurements, targetCm }) {
   if (!measurements.length) return null;
 
-  const width = 560;
+  const width = 420;
   const height = 210;
   const padL = 44;
-  const padR = 20;
+  const padR = 30;
   const padT = 22;
   const padB = 34;
 
@@ -68,7 +68,7 @@ function GrowthChartSvg({ measurements, targetCm }) {
                 x={padL - 8}
                 y={y + 4}
                 textAnchor="end"
-                fontSize="11"
+                fontSize="14"
                 fill="var(--color-ink-secondary)"
                 fontFamily="var(--font-mono)"
               >
@@ -93,7 +93,7 @@ function GrowthChartSvg({ measurements, targetCm }) {
               x={width - padR}
               y={Math.max(14, targetY - 6)}
               textAnchor="end"
-              fontSize="11"
+              fontSize="14"
               fontWeight="600"
               fill="var(--color-secondary)"
             >
@@ -126,10 +126,11 @@ function GrowthChartSvg({ measurements, targetCm }) {
                 strokeWidth="2"
               />
               <text
+                visibility={measurements.length <= 5 || idx === 0 || idx === measurements.length - 1 ? "visible" : "hidden"}
                 x={cx}
                 y={height - 10}
                 textAnchor="middle"
-                fontSize="10"
+                fontSize="14"
                 fill="var(--color-ink-secondary)"
                 fontFamily="var(--font-mono)"
               >
@@ -140,8 +141,8 @@ function GrowthChartSvg({ measurements, targetCm }) {
         })}
       </svg>
       <figcaption className="text-xs text-muted">
-        Recorded dry length progression in centimeters; dashed line marks the active donation
-        length requirement.
+        Dry hair length in centimeters.
+        {targetCm ? " The dashed line shows your donation target." : null}
       </figcaption>
     </figure>
   );
@@ -271,15 +272,15 @@ export default function DonationPage({ api, latestScan, onNotify }) {
   return (
     <div className="stack-md">
       <PageHeader
-        title="Donation Readiness & Longitudinal Growth"
-        subtitle="Track dry length measurements every 2-4 weeks to personalize your growth rate (Empirical-Bayes blend with a 1.30 cm/month prior) or generate a hair selling report."
+        title="Donation & growth"
+        subtitle="Log your dry hair length every 2–4 weeks to see when you could donate."
       />
 
       <div className="split-workspace">
         {/* Longitudinal Measurements & Chart */}
         <section className="surface-panel stack-md" aria-labelledby="growth-heading">
           <h2 id="growth-heading" className="section-heading mb-0">
-            1. Longitudinal length log
+            Growth history
           </h2>
 
           {loadingMeas ? (
@@ -293,14 +294,27 @@ export default function DonationPage({ api, latestScan, onNotify }) {
           ) : (
             <>
               <GrowthChartSvg measurements={measurements} targetCm={activeTargetCm} />
+              <ul className="measurement-list hairline-list" aria-label="Measurements">
+                {measurements.map((m) => (
+                  <li key={m.id} className="hairline-list-item">
+                    <div className="stack-xs">
+                      <time className="text-sm" dateTime={m.visit_date}>{m.visit_date}</time>
+                      <span className="text-xs text-muted">
+                        {m.trim_removed_cm} cm trimmed{m.condition_notes && " · "}{m.condition_notes}
+                      </span>
+                    </div>
+                    <strong className="text-sm">{m.length_cm} cm ({m.length_inches} in)</strong>
+                  </li>
+                ))}
+              </ul>
               <div
-                className="table-scroll"
+                className="table-scroll measurements"
                 tabIndex={0}
                 role="region"
                 aria-label="Longitudinal hair measurements table"
               >
                 <table className="data-table">
-                  <caption>Recorded measurements (chronological)</caption>
+                  <caption>Measurements</caption>
                   <thead>
                     <tr>
                       <th scope="col">Date</th>
@@ -400,7 +414,7 @@ export default function DonationPage({ api, latestScan, onNotify }) {
         {/* Donation / Selling Assessor */}
         <section className="surface-panel stack-md" aria-labelledby="assess-heading">
           <h2 id="assess-heading" className="section-heading mb-0">
-            2. Donation readiness or selling report
+            Donation & selling options
           </h2>
 
           {assessError ? <StatusBanner tone="error">{assessError}</StatusBanner> : null}
