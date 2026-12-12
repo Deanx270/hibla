@@ -1,6 +1,6 @@
 import GrowthChartSvg from "../components/GrowthChartSvg";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Clock, HeartHandshake, Ruler } from "lucide-react";
+import { CheckCircle2, Clock, Ruler } from "lucide-react";
 import { formatGrowthMode } from "../utils/formatters";
 import {
   useSectionFocus,
@@ -391,7 +391,6 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
             </div>
 
             <Button type="submit" loading={assessing}>
-              <HeartHandshake size={17} aria-hidden="true" />
               <span>Run readiness assessment</span>
             </Button>
           </form>

@@ -1,6 +1,6 @@
 import GrowthChartSvg from "../components/GrowthChartSvg";
 import { useEffect, useState } from "react";
-import { ArrowRight, Camera, HeartHandshake, Scale, Scissors } from "lucide-react";
+import { ArrowRight, HeartHandshake, Scale, Scissors } from "lucide-react";
 import {
   Button,
   MetricStrip,
@@ -102,7 +102,6 @@ export default function OverviewPage({ api, profile, onNavigate }) {
         title="Overview"
         actions={
           <Button onClick={() => onNavigate("scan")}>
-            <Camera size={17} aria-hidden="true" />
             <span>New 4-angle scan</span>
           </Button>
         }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Sparkles, Trash2 } from "lucide-react";
+import { Camera, CheckCircle2, Trash2 } from "lucide-react";
 import { uploadToPrivateSignedUrl } from "../services/supabase";
 import { analyzeFrontPhoto } from "../services/visionMediaPipe";
 import { classifyHairConcerns } from "../services/visionOnnx";
@@ -263,7 +263,6 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
             loading={analyzing}
             disabled={attachedCount === 0}
           >
-            <Sparkles size={17} aria-hidden="true" />
             <span>Run on-device analysis</span>
           </Button>
         </div>

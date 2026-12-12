@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Scale, Calculator, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle2, Scale, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCutType, formatWeighingState } from "../utils/formatters";
 import {
   useSectionFocus,
@@ -290,7 +290,6 @@ export default function VisitsPage({
             >
               <span className="estimate-label">
                 <span aria-hidden={!!estimate}>
-                  <Calculator size={17} aria-hidden="true" />
                   Estimate clippings (g)
                 </span>
                 {estimate && (
@@ -302,7 +301,6 @@ export default function VisitsPage({
               </span>
             </Button>
             <Button type="submit" loading={savingVisit}>
-              <Scale size={17} aria-hidden="true" />
               <span>Log haircut visit</span>
             </Button>
           </div>

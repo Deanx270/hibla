@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Scale, Scissors } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Scissors } from "lucide-react";
 import HaircutViewer3D from "../viewer/HaircutViewer3D";
 import { DEFAULT_HAIR_HEX } from "../styles/theme";
 import { formatConcern, formatCutType } from "../utils/formatters";
@@ -219,7 +219,6 @@ export default function StylesPage({
             </button>
 
             <Button type="submit" loading={loading}>
-              <Scissors size={17} aria-hidden="true" />
               <span>Update ranking</span>
             </Button>
           </div>
@@ -405,7 +404,6 @@ export default function StylesPage({
                           })
                         }
                       >
-                        <Scale size={15} aria-hidden="true" />
                         <span>Pre-fill waste log</span>
                       </Button>
                     </div>

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole, Compass } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole } from "lucide-react";
 import HiblaLogo from "../components/HiblaLogo";
 import { Button, StatusBanner, TextInput } from "../components/ui";
 
@@ -195,7 +195,7 @@ export default function AuthPage({
 
           <div className="auth-divider">or</div>
           <Button variant="outline" fullWidth onClick={onEnterDemo}>
-            <Compass size={19} aria-hidden="true" /> Explore local preview
+            Explore local preview
           </Button>
           <p className="preview-note">Try hibla with sample data. No account needed.</p>
         </div>
