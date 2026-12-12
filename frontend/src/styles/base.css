@@ -100,7 +100,7 @@ nav a {
 
 /* Focus indicators */
 :focus-visible {
-  outline: 3px solid var(--color-focus-ring);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
