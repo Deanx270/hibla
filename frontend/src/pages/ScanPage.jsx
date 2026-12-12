@@ -3,12 +3,14 @@ import { Camera, CheckCircle2, Sparkles, Trash2 } from "lucide-react";
 import { uploadToPrivateSignedUrl } from "../services/supabase";
 import { analyzeFrontPhoto } from "../services/visionMediaPipe";
 import { classifyHairConcerns } from "../services/visionOnnx";
+import { DEFAULT_HAIR_HEX } from "../styles/theme";
+import { formatCalibration, formatTexture } from "../utils/formatters";
 import {
   Button,
   EmptyState,
+  ListRowSkeleton,
   PageHeader,
   SelectInput,
-  SkeletonBlock,
   StatusBanner,
   TextInput,
 } from "../components/ui";
@@ -33,7 +35,7 @@ function getFileExtension(file) {
   return "jpg";
 }
 
-export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
+export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
   const [files, setFiles] = useState({});
   const [previews, setPreviews] = useState({});
   const [analyzing, setAnalyzing] = useState(false);
@@ -42,7 +44,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
   const [saveBanner, setSaveBanner] = useState(null);
   const [maskPreviewUrl, setMaskPreviewUrl] = useState(null);
 
-  const [hairColorHex, setHairColorHex] = useState("#2C221E");
+  const [hairColorHex, setHairColorHex] = useState(DEFAULT_HAIR_HEX);
   const [faceShape, setFaceShape] = useState("Oval");
   const [hairType, setHairType] = useState("wavy");
   const [primaryConcern, setPrimaryConcern] = useState("healthy");
@@ -198,6 +200,9 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
         tone: "success",
         text: `Scan saved (${Object.keys(uploadedPaths).length} private angle files). You can proceed directly to 3D style ranking.`,
       });
+      if (onNotify) {
+        onNotify("4-angle hair scan saved.");
+      }
     } catch (err) {
       setSaveBanner({ tone: "error", text: err.message });
     } finally {
@@ -221,7 +226,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
             <h2 id="capture-heading" className="section-heading">
               1. Capture multi-angle photos ({attachedCount}/5 attached)
             </h2>
-            <p className="section-lead" style={{ marginBottom: 0 }}>
+            <p className="section-lead mb-0">
               Use camera capture on mobile or choose existing dry-hair photos.
             </p>
           </div>
@@ -245,9 +250,9 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
                 key={slot.key}
                 className={`capture-slot ${url ? "capture-slot--filled" : ""}`}
               >
-                <div className="stack-sm">
+                <div className="stack-xs">
                   <div className="row-between">
-                    <strong style={{ fontSize: "var(--text-sm)" }}>{slot.label}</strong>
+                    <strong className="text-sm">{slot.label}</strong>
                     {url ? (
                       <CheckCircle2
                         size={16}
@@ -256,9 +261,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
                       />
                     ) : null}
                   </div>
-                  <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
-                    {slot.hint}
-                  </span>
+                  <span className="text-xs text-muted">{slot.hint}</span>
                 </div>
 
                 {url ? (
@@ -270,11 +273,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
                 ) : null}
 
                 <div className="row-wrap">
-                  <label
-                    htmlFor={inputId}
-                    className="btn btn-outline btn-sm"
-                    style={{ flex: "1 1 auto", cursor: "pointer" }}
-                  >
+                  <label htmlFor={inputId} className="btn btn-outline btn-sm capture-upload-btn">
                     <Camera size={15} aria-hidden="true" />
                     <span>{url ? "Replace" : "Add photo"}</span>
                   </label>
@@ -303,11 +302,11 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
         </div>
 
         {analyzing ? (
-          <div className="stack-sm">
-            <label htmlFor="vision-progress" style={{ fontSize: "var(--text-xs)" }}>
+          <div className="stack-xs">
+            <label htmlFor="vision-progress" className="text-xs">
               Running MediaPipe hair segmentation and ONNX concern check…
             </label>
-            <progress id="vision-progress" style={{ inlineSize: "100%" }} />
+            <progress id="vision-progress" className="vision-progress" />
           </div>
         ) : null}
 
@@ -316,22 +315,15 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
         ) : null}
 
         {maskPreviewUrl ? (
-          <div className="surface-subtle row-wrap" style={{ gap: "var(--space-4)" }}>
+          <div className="surface-subtle row-wrap">
             <img
               src={maskPreviewUrl}
               alt="Hair segmentation mask overlay preview"
-              style={{
-                inlineSize: 96,
-                blockSize: 120,
-                objectFit: "cover",
-                borderRadius: "var(--radius-sm)",
-              }}
+              className="capture-mask-thumb"
             />
-            <div className="stack-sm">
-              <strong style={{ fontSize: "var(--text-sm)" }}>
-                Hair segmentation mask generated
-              </strong>
-              <p style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-secondary)" }}>
+            <div className="stack-xs text-measure">
+              <strong className="text-sm">Hair segmentation mask generated</strong>
+              <p className="text-xs text-secondary">
                 Detected hair tone <span className="mono">{hairColorHex}</span> and{" "}
                 <strong>{faceShape}</strong> face geometry are pre-filled below. Adjust any field
                 manually if lighting shifted the reading.
@@ -343,7 +335,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
 
       {/* Verification & Save Form */}
       <section className="surface-panel stack-md" aria-labelledby="verify-heading">
-        <h2 id="verify-heading" className="section-heading">
+        <h2 id="verify-heading" className="section-heading mb-0">
           2. Verify measurements &amp; save scan
         </h2>
 
@@ -404,20 +396,11 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
                   id="hair-color-input"
                   name="detected_hair_color_hex"
                   type="color"
+                  className="color-picker-input"
                   value={hairColorHex}
                   onChange={(e) => setHairColorHex(e.target.value.toUpperCase())}
-                  style={{
-                    inlineSize: 52,
-                    blockSize: 44,
-                    padding: 4,
-                    border: "1.5px solid var(--color-input-border)",
-                    borderRadius: "var(--input-radius)",
-                    background: "var(--color-surface)",
-                  }}
                 />
-                <span className="mono" style={{ fontSize: "var(--text-sm)" }}>
-                  {hairColorHex}
-                </span>
+                <span className="mono text-sm">{hairColorHex}</span>
               </div>
             </div>
           </div>
@@ -478,11 +461,11 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
 
       {/* Saved Scans History */}
       <section className="surface-panel stack-md" aria-labelledby="history-heading">
-        <h2 id="history-heading" className="section-heading">
+        <h2 id="history-heading" className="section-heading mb-0">
           Recent hair scans
         </h2>
         {loadingScans ? (
-          <SkeletonBlock rows={3} />
+          <ListRowSkeleton rows={2} />
         ) : scans.length === 0 ? (
           <EmptyState
             icon={Camera}
@@ -493,25 +476,29 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles }) {
           <ul className="hairline-list">
             {scans.map((scan) => (
               <li key={scan.id} className="hairline-list-item">
-                <div className="stack-sm">
+                <div className="stack-xs">
                   <div className="row-wrap">
                     <span
                       className="swatch-dot"
-                      style={{ backgroundColor: scan.detected_hair_color_hex || "#2C221E" }}
+                      style={{
+                        backgroundColor: scan.detected_hair_color_hex || DEFAULT_HAIR_HEX,
+                      }}
                       aria-hidden="true"
                     />
                     <strong>
-                      {scan.measured_length_cm != null ? `${scan.measured_length_cm} cm` : "Unmeasured"} ·{" "}
-                      {scan.detected_hair_type || "unknown texture"}
+                      {scan.measured_length_cm != null
+                        ? `${scan.measured_length_cm} cm`
+                        : "Unmeasured"}{" "}
+                      · {formatTexture(scan.detected_hair_type)}
                     </strong>
                     <span className="badge badge--neutral">
                       {scan.detected_face_shape || "Oval"} face
                     </span>
                   </div>
-                  <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
+                  <span className="text-xs text-muted">
                     {new Date(scan.created_at).toLocaleDateString()} ·{" "}
                     {Object.keys(scan.image_paths_json || {}).length} angle image(s) · calibration:{" "}
-                    {scan.calibration_method || "manual"}
+                    {formatCalibration(scan.calibration_method)}
                   </span>
                 </div>
                 <Button

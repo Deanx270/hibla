@@ -3,10 +3,15 @@ import { ArrowRight, Camera, HeartHandshake, Scale, Scissors } from "lucide-reac
 import {
   Button,
   MetricStrip,
+  MetricStripSkeleton,
   PageHeader,
-  SkeletonBlock,
   StatusBanner,
 } from "../components/ui";
+import {
+  formatGrowthMode,
+  formatModelName,
+  formatOrganization,
+} from "../utils/formatters";
 
 export default function OverviewPage({ api, profile, onNavigate }) {
   const [summary, setSummary] = useState(null);
@@ -39,7 +44,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
         {
           label: "Total weighed clippings",
           value: `${summary.total_weighed_clippings_g} g`,
-          hint: `${summary.weighed_visit_count}/${summary.real_visit_count} visits weighed`,
+          hint: `${summary.weighed_visit_count} of ${summary.real_visit_count} visits weighed`,
         },
         {
           label: "Observed waste MAE",
@@ -49,7 +54,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
         {
           label: "Growth rate estimate",
           value: `${summary.estimated_growth_rate_cm_per_month} cm/mo`,
-          hint: summary.growth_estimation_mode.replaceAll("_", " "),
+          hint: formatGrowthMode(summary.growth_estimation_mode),
         },
         {
           label: "Donation status",
@@ -60,7 +65,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
               ? `${summary.donation_months_remaining} mo`
               : "Not set",
           hint: summary.donation_organization
-            ? summary.donation_organization.replaceAll("_", " ")
+            ? formatOrganization(summary.donation_organization)
             : "Set goal in Donation",
         },
       ]
@@ -125,7 +130,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
 
       {error ? <StatusBanner tone="error">{error}</StatusBanner> : null}
 
-      {loading ? <SkeletonBlock rows={3} /> : <MetricStrip items={kpiItems} />}
+      {loading ? <MetricStripSkeleton /> : <MetricStrip items={kpiItems} />}
 
       {/* Four Modules Workflow */}
       <section className="surface-panel stack-md" aria-labelledby="workflow-heading">
@@ -133,7 +138,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
           <h2 id="workflow-heading" className="section-heading">
             Four modules, one workflow
           </h2>
-          <p className="section-lead" style={{ marginBottom: 0 }}>
+          <p className="section-lead mb-0">
             Follow the end-to-end process from multi-angle scanning to verified dry clipping weight.
           </p>
         </div>
@@ -143,21 +148,23 @@ export default function OverviewPage({ api, profile, onNavigate }) {
             const Icon = step.icon;
             return (
               <li key={step.tab} className="hairline-list-item">
-                <div className="row-wrap" style={{ alignItems: "flex-start", maxWidth: "66ch" }}>
+                <div className="workflow-row-lead">
                   <Icon
                     size={20}
                     aria-hidden="true"
-                    color="var(--color-primary)"
-                    style={{ marginTop: 2, flexShrink: 0 }}
+                    className="workflow-row-icon"
                   />
-                  <div className="stack-sm" style={{ gap: 2 }}>
+                  <div className="stack-xs">
                     <strong>{step.title}</strong>
-                    <span style={{ fontSize: "var(--text-sm)", color: "var(--color-ink-secondary)" }}>
-                      {step.detail}
-                    </span>
+                    <span className="text-sm text-secondary">{step.detail}</span>
                   </div>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => onNavigate(step.tab)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="workflow-action-btn"
+                  onClick={() => onNavigate(step.tab)}
+                >
                   <span>{step.cta}</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </Button>
@@ -170,7 +177,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
       {/* Module 1 Cross-Validation Benchmark */}
       {bench ? (
         <section className="stack-sm" aria-labelledby="bench-heading">
-          <h2 id="bench-heading" className="section-heading" style={{ marginBottom: 0 }}>
+          <h2 id="bench-heading" className="section-heading mb-0">
             Module 1 Offline Cross-Validation Benchmark
           </h2>
           <div
@@ -186,24 +193,24 @@ export default function OverviewPage({ api, profile, onNavigate }) {
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Selected Model</th>
+                  <th scope="col">Selected model</th>
                   <th scope="col">Version</th>
-                  <th scope="col">Overall MAE</th>
-                  <th scope="col">Overall R²</th>
-                  <th scope="col">Male MAE</th>
-                  <th scope="col">Female MAE</th>
+                  <th scope="col" className="cell-num">Overall MAE</th>
+                  <th scope="col" className="cell-num">Overall R²</th>
+                  <th scope="col" className="cell-num">Male MAE</th>
+                  <th scope="col" className="cell-num">Female MAE</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td>
-                    <strong>{String(bench.selected_model || "xgboost").toUpperCase()}</strong>
+                    <strong>{formatModelName(bench.selected_model)}</strong>
                   </td>
                   <td className="mono">{bench.model_version}</td>
-                  <td className="mono">{bench.overall_mae_g} g</td>
-                  <td className="mono">{bench.overall_r2}</td>
-                  <td className="mono">{bench.male_mae_g} g</td>
-                  <td className="mono">{bench.female_mae_g} g</td>
+                  <td className="cell-num">{bench.overall_mae_g} g</td>
+                  <td className="cell-num">{bench.overall_r2}</td>
+                  <td className="cell-num">{bench.male_mae_g} g</td>
+                  <td className="cell-num">{bench.female_mae_g} g</td>
                 </tr>
               </tbody>
             </table>

@@ -18,6 +18,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [latestScan, setLatestScan] = useState(null);
   const [prefillVisit, setPrefillVisit] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
 
   const demoClient = useMemo(() => createDemoClient(), []);
 
@@ -108,6 +109,7 @@ export default function App() {
     if (authState === "demo") {
       setProfile(null);
       setLatestScan(null);
+      setToastMessage(null);
       setAuthState("auth");
       setActiveTab("overview");
       return;
@@ -118,6 +120,7 @@ export default function App() {
     setSession(null);
     setProfile(null);
     setLatestScan(null);
+    setToastMessage(null);
     setAuthState("auth");
     setActiveTab("overview");
   }
@@ -125,13 +128,14 @@ export default function App() {
   async function handleUpdateProfile(payload) {
     const updated = await activeApi.updateProfile(payload);
     setProfile(updated);
+    setToastMessage("Profile updated.");
     return updated;
   }
 
   if (authState === "loading") {
     return (
       <main className="app-main">
-        <div className="main-inner" style={{ maxWidth: 520, marginTop: "4rem" }}>
+        <div className="main-inner loading-shell">
           <SkeletonBlock rows={4} />
         </div>
       </main>
@@ -161,6 +165,8 @@ export default function App() {
       onUpdateProfile={handleUpdateProfile}
       onSignOut={handleSignOut}
       onCheckApiHealth={() => activeApi.checkHealth()}
+      toastMessage={toastMessage}
+      onDismissToast={() => setToastMessage(null)}
     >
       {activeTab === "overview" ? (
         <OverviewPage
@@ -175,6 +181,7 @@ export default function App() {
           api={activeApi}
           onScanSaved={(scan) => setLatestScan(scan)}
           onGoToStyles={() => setActiveTab("styles")}
+          onNotify={setToastMessage}
         />
       ) : null}
 
@@ -191,7 +198,11 @@ export default function App() {
       ) : null}
 
       {activeTab === "donation" ? (
-        <DonationPage api={activeApi} latestScan={latestScan} />
+        <DonationPage
+          api={activeApi}
+          latestScan={latestScan}
+          onNotify={setToastMessage}
+        />
       ) : null}
 
       {activeTab === "visits" ? (
@@ -200,6 +211,7 @@ export default function App() {
           profile={profile}
           prefillVisit={prefillVisit}
           onClearPrefill={() => setPrefillVisit(null)}
+          onNotify={setToastMessage}
         />
       ) : null}
     </AppShell>

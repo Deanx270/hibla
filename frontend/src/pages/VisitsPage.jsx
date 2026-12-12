@@ -1,16 +1,23 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Scale, Sparkles } from "lucide-react";
+import { formatCutType, formatWeighingState } from "../utils/formatters";
 import {
   Button,
   EmptyState,
+  ListRowSkeleton,
   PageHeader,
   SelectInput,
-  SkeletonBlock,
   StatusBanner,
   TextInput,
 } from "../components/ui";
 
-export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill }) {
+export default function VisitsPage({
+  api,
+  profile,
+  prefillVisit,
+  onClearPrefill,
+  onNotify,
+}) {
   const [preCutLengthCm, setPreCutLengthCm] = useState("32.5");
   const [densityLevel, setDensityLevel] = useState("medium");
   const [hairTexture, setHairTexture] = useState("wavy");
@@ -102,10 +109,9 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
       setActualWeightG("");
       setNotes("");
       if (onClearPrefill) onClearPrefill();
-      setBanner({
-        tone: "success",
-        text: `Visit logged (predicted clipping weight: ${saved.predicted_weight_g} g).`,
-      });
+      if (onNotify) {
+        onNotify(`Visit logged (predicted clipping mass: ${saved.predicted_weight_g} g).`);
+      }
     } catch (err) {
       setBanner({ tone: "error", text: err.message });
     } finally {
@@ -123,10 +129,11 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
         actual_weight_g: Number(rawVal),
       });
       setVisits((prev) => prev.map((v) => (v.id === visitId ? updated : v)));
-      setBanner({
-        tone: "success",
-        text: `Recorded actual dry weight (${updated.actual_weight_g} g). Future predictions now calibrate with this visit.`,
-      });
+      if (onNotify) {
+        onNotify(
+          `Saved ${updated.actual_weight_g} g dry weight. Future predictions calibrate with this visit.`
+        );
+      }
     } catch (err) {
       setBanner({ tone: "error", text: err.message });
     } finally {
@@ -146,7 +153,7 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
       {/* Pre-Cut Estimator & Visit Form */}
       <section className="surface-panel stack-md" aria-labelledby="waste-form-heading">
         <div className="row-between">
-          <h2 id="waste-form-heading" className="section-heading" style={{ marginBottom: 0 }}>
+          <h2 id="waste-form-heading" className="section-heading mb-0">
             1. Estimate &amp; log haircut visit
           </h2>
           {prefillVisit ? (
@@ -266,37 +273,29 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
         </form>
 
         {estimate ? (
-          <div className="surface-subtle stack-sm" aria-live="polite">
+          <div className="result-block" aria-live="polite">
             <div className="row-between">
               <strong>Module 1 Pre-Cut Prediction</strong>
               <span className="badge badge--primary mono">{estimate.model_version}</span>
             </div>
-            <div className="row-wrap" style={{ gap: "var(--space-6)" }}>
-              <div>
-                <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
-                  Predicted mass
-                </span>
-                <div className="mono" style={{ fontSize: "var(--text-2xl)", fontWeight: 600 }}>
-                  {estimate.predicted_weight_g} g
-                </div>
+            <div className="metric-strip">
+              <div className="metric-cell">
+                <span className="metric-label">Predicted mass</span>
+                <span className="metric-value text-2xl">{estimate.predicted_weight_g} g</span>
               </div>
-              <div>
-                <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
-                  Expected range
+              <div className="metric-cell">
+                <span className="metric-label">Expected range</span>
+                <span className="metric-value text-lg">
+                  {estimate.expected_range_min_g}–{estimate.expected_range_max_g} g
                 </span>
-                <div className="mono" style={{ fontSize: "var(--text-lg)" }}>
-                  {estimate.expected_range_min_g} – {estimate.expected_range_max_g} g
-                </div>
               </div>
-              <div>
-                <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
-                  History calibration
-                </span>
-                <div style={{ fontSize: "var(--text-sm)" }}>
+              <div className="metric-cell">
+                <span className="metric-label">History calibration</span>
+                <span className="text-sm">
                   {estimate.history_calibrated
-                    ? `Active (${estimate.calibration_factor}x across ${estimate.history_sample_count} weighed visits)`
-                    : `Unadjusted baseline (${estimate.history_sample_count} prior weighed visits)`}
-                </div>
+                    ? `${estimate.calibration_factor}x across ${estimate.history_sample_count} visits`
+                    : `Unadjusted baseline (${estimate.history_sample_count} weighed)`}
+                </span>
               </div>
             </div>
           </div>
@@ -305,12 +304,12 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
 
       {/* Visit History & Post-Cut Weight Recording */}
       <section className="surface-panel stack-md" aria-labelledby="visits-history-heading">
-        <h2 id="visits-history-heading" className="section-heading">
+        <h2 id="visits-history-heading" className="section-heading mb-0">
           2. Recorded haircut visits &amp; post-cut weighing
         </h2>
 
         {loadingVisits ? (
-          <SkeletonBlock rows={4} />
+          <ListRowSkeleton rows={3} />
         ) : visits.length === 0 ? (
           <EmptyState
             icon={Scale}
@@ -327,10 +326,10 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
                   : null;
               return (
                 <li key={v.id} className="hairline-list-item">
-                  <div className="stack-sm">
+                  <div className="stack-xs">
                     <div className="row-wrap">
                       <strong>
-                        {v.chosen_cut_type.replaceAll("_", " ")} · {v.length_removed_cm} cm removed
+                        {formatCutType(v.chosen_cut_type)} · {v.length_removed_cm} cm removed
                       </strong>
                       {hasActual ? (
                         <span className="badge badge--success">
@@ -341,11 +340,11 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
                         <span className="badge badge--warning">Awaiting dry weight</span>
                       )}
                     </div>
-                    <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
+                    <span className="text-xs text-muted">
                       {new Date(v.visit_date).toLocaleDateString()} · Pre-cut {v.pre_cut_length_cm}{" "}
-                      cm · {v.hair_density_level} {v.hair_texture} ({v.wet_or_dry.replaceAll("_", " ")})
+                      cm · {v.hair_density_level} {v.hair_texture} ({formatWeighingState(v.wet_or_dry)})
                     </span>
-                    <div className="row-wrap" style={{ fontSize: "var(--text-sm)" }}>
+                    <div className="row-wrap text-sm">
                       <span>
                         Predicted:{" "}
                         <strong className="mono">{v.predicted_weight_g ?? "—"} g</strong>
@@ -357,16 +356,12 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
                         </strong>
                       </span>
                       {delta !== null ? (
-                        <span style={{ color: "var(--color-ink-secondary)" }}>
+                        <span className="text-secondary">
                           Delta: <span className="mono">{Number(delta) >= 0 ? `+${delta}` : delta} g</span>
                         </span>
                       ) : null}
                     </div>
-                    {v.notes ? (
-                      <p style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-secondary)" }}>
-                        {v.notes}
-                      </p>
-                    ) : null}
+                    {v.notes ? <p className="text-xs text-secondary">{v.notes}</p> : null}
                   </div>
 
                   {!hasActual ? (
@@ -381,8 +376,7 @@ export default function VisitsPage({ api, profile, prefillVisit, onClearPrefill 
                         min="0"
                         inputMode="decimal"
                         placeholder="Dry g"
-                        className="input-control"
-                        style={{ inlineSize: 112 }}
+                        className="input-control weight-inline-input"
                         value={weightDrafts[v.id] ?? ""}
                         onChange={(e) =>
                           setWeightDrafts((prev) => ({ ...prev, [v.id]: e.target.value }))

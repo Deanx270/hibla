@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Box, RotateCcw } from "lucide-react";
+import { DEFAULT_HAIR_HEX, VIEWER_TOKENS } from "../styles/theme";
 
 const VIEW_PRESETS = {
   front: [0, 0.28, 2.35],
@@ -29,32 +30,28 @@ function buildBustGroup() {
   bust.name = "hibla_bust";
 
   const skinMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#DDD2C5"),
+    color: new THREE.Color(VIEWER_TOKENS.bustClay),
     roughness: 0.72,
     metalness: 0.04,
   });
 
-  // Cranium + softly tapered jaw silhouette
   const headGeo = new THREE.SphereGeometry(0.42, 32, 24);
   headGeo.scale(0.84, 1.08, 0.94);
   const head = new THREE.Mesh(headGeo, skinMat);
   head.position.set(0, 0.36, 0);
   bust.add(head);
 
-  // Subtle nose bridge for unmistakable front orientation
   const noseGeo = new THREE.ConeGeometry(0.045, 0.14, 12);
   const nose = new THREE.Mesh(noseGeo, skinMat);
   nose.rotation.x = Math.PI * 0.42;
   nose.position.set(0, 0.34, 0.405);
   bust.add(nose);
 
-  // Neck
   const neckGeo = new THREE.CylinderGeometry(0.155, 0.195, 0.34, 24);
   const neck = new THREE.Mesh(neckGeo, skinMat);
   neck.position.set(0, -0.08, -0.02);
   bust.add(neck);
 
-  // Shoulders
   const shoulderGeo = new THREE.SphereGeometry(0.58, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.52);
   shoulderGeo.scale(1.18, 0.46, 0.62);
   const shoulders = new THREE.Mesh(shoulderGeo, skinMat);
@@ -78,12 +75,11 @@ function buildProceduralHaircut(templateId, hairColorHex) {
   hairGroup.name = `haircut_${templateId}`;
 
   const hairMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(hairColorHex || "#2C221E"),
+    color: new THREE.Color(hairColorHex || DEFAULT_HAIR_HEX),
     roughness: 0.48,
     metalness: 0.08,
   });
 
-  // Base scalp cap shared across cuts (scaled per cut)
   const capGeo = new THREE.SphereGeometry(0.435, 32, 22, 0, Math.PI * 2, 0, Math.PI * 0.58);
   capGeo.scale(0.87, 1.07, 0.96);
   const cap = new THREE.Mesh(capGeo, hairMat);
@@ -105,7 +101,16 @@ function buildProceduralHaircut(templateId, hairColorHex) {
       top.rotation.x = -0.1;
       hairGroup.add(top);
 
-      const backTap = new THREE.CylinderGeometry(0.32, 0.26, 0.28, 20, 1, false, Math.PI * 0.68, Math.PI * 0.64);
+      const backTap = new THREE.CylinderGeometry(
+        0.32,
+        0.26,
+        0.28,
+        20,
+        1,
+        false,
+        Math.PI * 0.68,
+        Math.PI * 0.64
+      );
       const backMesh = new THREE.Mesh(backTap, hairMat);
       backMesh.position.set(0, 0.24, -0.06);
       hairGroup.add(backMesh);
@@ -119,7 +124,6 @@ function buildProceduralHaircut(templateId, hairColorHex) {
       crop.rotation.x = 0.08;
       hairGroup.add(crop);
 
-      // Textured fringe tufts
       [-0.16, -0.05, 0.06, 0.17].forEach((xPos, i) => {
         addStrand(hairGroup, hairMat, {
           x: xPos,
@@ -262,7 +266,7 @@ function buildProceduralHaircut(templateId, hairColorHex) {
 export default function HaircutViewer3D({
   templateId = "long_layered_trim",
   templateName = "Long Layered Trim",
-  hairColorHex = "#2C221E",
+  hairColorHex = DEFAULT_HAIR_HEX,
 }) {
   const containerRef = useRef(null);
   const sceneRef = useRef(null);
@@ -293,7 +297,7 @@ export default function HaircutViewer3D({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#EFE9DF");
+    scene.background = new THREE.Color(VIEWER_TOKENS.background);
     sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(
@@ -317,11 +321,14 @@ export default function HaircutViewer3D({
     controls.update();
     controlsRef.current = controls;
 
-    // Warm studio lighting
-    const hemi = new THREE.HemisphereLight("#FFFDF9", "#B9A998", 1.15);
-    const keyLight = new THREE.DirectionalLight("#FFF8ED", 1.35);
+    const hemi = new THREE.HemisphereLight(
+      VIEWER_TOKENS.hemiSky,
+      VIEWER_TOKENS.hemiGround,
+      1.15
+    );
+    const keyLight = new THREE.DirectionalLight(VIEWER_TOKENS.keyLight, 1.35);
     keyLight.position.set(2.2, 3.0, 2.5);
-    const rimLight = new THREE.DirectionalLight("#DCE6DF", 0.55);
+    const rimLight = new THREE.DirectionalLight(VIEWER_TOKENS.rimLight, 0.55);
     rimLight.position.set(-2.4, 1.4, -2.0);
     scene.add(hemi, keyLight, rimLight);
 
@@ -402,7 +409,7 @@ export default function HaircutViewer3D({
           clearSlot();
           gltf.scene.traverse((node) => {
             if (node.isMesh && node.material && !node.name.toLowerCase().includes("head")) {
-              node.material.color = new THREE.Color(hairColorHex || "#2C221E");
+              node.material.color = new THREE.Color(hairColorHex || DEFAULT_HAIR_HEX);
             }
           });
           slot.add(gltf.scene);
@@ -436,24 +443,17 @@ export default function HaircutViewer3D({
     <div className="viewer-stage">
       <div className="viewer-canvas-wrap">
         {webglError ? (
-          <div
-            style={{
-              padding: "var(--space-6)",
-              display: "flex",
-              flexDirection: "column",
-              gap: "var(--space-2)",
-            }}
-          >
+          <div className="viewer-fallback">
             <Box size={22} aria-hidden="true" />
             <strong>3D Preview Unavailable</strong>
-            <p style={{ fontSize: "var(--text-sm)", color: "var(--color-ink-secondary)" }}>
+            <p className="text-sm text-secondary">
               {webglError} Selected template: {templateName}.
             </p>
           </div>
         ) : (
           <div
             ref={containerRef}
-            style={{ inlineSize: "100%", blockSize: "100%" }}
+            className="viewer-canvas-host"
             role="img"
             aria-label={`Interactive 3D preview of ${templateName}`}
           />
@@ -464,10 +464,10 @@ export default function HaircutViewer3D({
         <div className="row-wrap">
           <span
             className="swatch-dot"
-            style={{ backgroundColor: hairColorHex || "#2C221E" }}
+            style={{ backgroundColor: hairColorHex || DEFAULT_HAIR_HEX }}
             aria-hidden="true"
           />
-          <strong style={{ fontSize: "var(--text-sm)" }}>{templateName}</strong>
+          <strong className="text-sm">{templateName}</strong>
           <span className="badge badge--neutral">
             {assetMode === "glb" ? "Custom GLB Mesh" : "Procedural 3D Template"}
           </span>

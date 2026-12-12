@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, HeartHandshake, Ruler } from "lucide-react";
+import { formatGrowthMode } from "../utils/formatters";
 import {
   Button,
+  Divider,
   EmptyState,
+  ListRowSkeleton,
   PageHeader,
   RadioGroup,
   SelectInput,
-  SkeletonBlock,
   StatusBanner,
   TextInput,
 } from "../components/ui";
@@ -43,20 +45,13 @@ function GrowthChartSvg({ measurements, targetCm }) {
   const targetY = targetCm ? toY(targetCm) : null;
 
   return (
-    <figure style={{ margin: 0 }} className="stack-sm">
+    <figure className="growth-figure">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label="Longitudinal hair length chart over time"
-        style={{
-          inlineSize: "100%",
-          blockSize: "auto",
-          background: "var(--color-surface-low)",
-          borderRadius: "var(--radius-sm)",
-          border: "1px solid var(--color-border-hairline)",
-        }}
+        className="growth-svg"
       >
-        {/* Horizontal axis ticks */}
         {[minVal, Math.round((minVal + maxVal) / 2), maxVal].map((tick) => {
           const y = toY(tick);
           return (
@@ -66,7 +61,7 @@ function GrowthChartSvg({ measurements, targetCm }) {
                 y1={y}
                 x2={width - padR}
                 y2={y}
-                stroke="rgba(30,25,22,0.12)"
+                stroke="var(--color-border-hairline)"
                 strokeDasharray="3 3"
               />
               <text
@@ -74,8 +69,8 @@ function GrowthChartSvg({ measurements, targetCm }) {
                 y={y + 4}
                 textAnchor="end"
                 fontSize="11"
-                fill="#665A52"
-                fontFamily="JetBrains Mono, monospace"
+                fill="var(--color-ink-muted)"
+                fontFamily="var(--font-mono)"
               >
                 {tick}
               </text>
@@ -83,7 +78,6 @@ function GrowthChartSvg({ measurements, targetCm }) {
           );
         })}
 
-        {/* Target donation threshold */}
         {targetY !== null ? (
           <g>
             <line
@@ -91,7 +85,7 @@ function GrowthChartSvg({ measurements, targetCm }) {
               y1={targetY}
               x2={width - padR}
               y2={targetY}
-              stroke="#2F5D46"
+              stroke="var(--color-secondary)"
               strokeWidth="1.75"
               strokeDasharray="6 4"
             />
@@ -101,18 +95,17 @@ function GrowthChartSvg({ measurements, targetCm }) {
               textAnchor="end"
               fontSize="11"
               fontWeight="600"
-              fill="#2F5D46"
+              fill="var(--color-secondary)"
             >
               Target {targetCm.toFixed(1)} cm
             </text>
           </g>
         ) : null}
 
-        {/* Line + Points */}
         {measurements.length > 1 ? (
           <polyline
             fill="none"
-            stroke="#9C4426"
+            stroke="var(--color-primary)"
             strokeWidth="2.5"
             strokeLinejoin="round"
             points={polylinePts}
@@ -124,14 +117,21 @@ function GrowthChartSvg({ measurements, targetCm }) {
           const cy = toY(Number(m.length_cm));
           return (
             <g key={m.id || idx}>
-              <circle cx={cx} cy={cy} r="5" fill="#9C4426" stroke="#FFFDF9" strokeWidth="2" />
+              <circle
+                cx={cx}
+                cy={cy}
+                r="5"
+                fill="var(--color-primary)"
+                stroke="var(--color-surface)"
+                strokeWidth="2"
+              />
               <text
                 x={cx}
                 y={height - 10}
                 textAnchor="middle"
                 fontSize="10"
-                fill="#4E443E"
-                fontFamily="JetBrains Mono, monospace"
+                fill="var(--color-ink-secondary)"
+                fontFamily="var(--font-mono)"
               >
                 {m.visit_date.slice(5)}
               </text>
@@ -139,7 +139,7 @@ function GrowthChartSvg({ measurements, targetCm }) {
           );
         })}
       </svg>
-      <figcaption style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
+      <figcaption className="text-xs text-muted">
         Recorded dry length progression in centimeters; dashed line marks the active donation
         length requirement.
       </figcaption>
@@ -147,7 +147,7 @@ function GrowthChartSvg({ measurements, targetCm }) {
   );
 }
 
-export default function DonationPage({ api, latestScan }) {
+export default function DonationPage({ api, latestScan, onNotify }) {
   const [measurements, setMeasurements] = useState([]);
   const [loadingMeas, setLoadingMeas] = useState(true);
 
@@ -160,7 +160,7 @@ export default function DonationPage({ api, latestScan }) {
   const [condNotes, setCondNotes] = useState("healthy");
   const [trimRemovedCm, setTrimRemovedCm] = useState("0");
   const [savingMeas, setSavingMeas] = useState(false);
-  const [measBanner, setMeasBanner] = useState(null);
+  const [measError, setMeasError] = useState(null);
 
   // Donation assessment form state
   const [mode, setMode] = useState("donation");
@@ -207,7 +207,7 @@ export default function DonationPage({ api, latestScan }) {
   async function handleAddMeasurement(e) {
     e.preventDefault();
     setSavingMeas(true);
-    setMeasBanner(null);
+    setMeasError(null);
     try {
       const saved = await api.createMeasurement({
         visit_date: visitDate,
@@ -221,12 +221,11 @@ export default function DonationPage({ api, latestScan }) {
       );
       setMeasurements(updated);
       setAssessLengthCm(String(saved.length_cm));
-      setMeasBanner({
-        tone: "success",
-        text: `Logged ${saved.length_cm} cm (${saved.length_inches} in) on ${saved.visit_date}.`,
-      });
+      if (onNotify) {
+        onNotify(`Logged ${saved.length_cm} cm (${saved.length_inches} in) on ${saved.visit_date}.`);
+      }
     } catch (err) {
-      setMeasBanner({ tone: "error", text: err.message });
+      setMeasError(err.message);
     } finally {
       setSavingMeas(false);
     }
@@ -249,6 +248,9 @@ export default function DonationPage({ api, latestScan }) {
         save_plan: savePlan,
       });
       setAssessment(result);
+      if (result.plan_saved && onNotify) {
+        onNotify("Readiness assessment computed and plan saved.");
+      }
     } catch (err) {
       setAssessError(err.message);
     } finally {
@@ -276,12 +278,12 @@ export default function DonationPage({ api, latestScan }) {
       <div className="split-workspace">
         {/* Longitudinal Measurements & Chart */}
         <section className="surface-panel stack-md" aria-labelledby="growth-heading">
-          <h2 id="growth-heading" className="section-heading">
+          <h2 id="growth-heading" className="section-heading mb-0">
             1. Longitudinal length log
           </h2>
 
           {loadingMeas ? (
-            <SkeletonBlock rows={4} />
+            <ListRowSkeleton rows={3} />
           ) : measurements.length === 0 ? (
             <EmptyState
               icon={Ruler}
@@ -302,8 +304,8 @@ export default function DonationPage({ api, latestScan }) {
                   <thead>
                     <tr>
                       <th scope="col">Date</th>
-                      <th scope="col">Length</th>
-                      <th scope="col">Trimmed</th>
+                      <th scope="col" className="cell-num">Length</th>
+                      <th scope="col" className="cell-num">Trimmed</th>
                       <th scope="col">Condition</th>
                     </tr>
                   </thead>
@@ -311,10 +313,10 @@ export default function DonationPage({ api, latestScan }) {
                     {measurements.map((m) => (
                       <tr key={m.id}>
                         <td className="mono">{m.visit_date}</td>
-                        <td className="mono">
+                        <td className="cell-num">
                           {m.length_cm} cm ({m.length_inches} in)
                         </td>
-                        <td className="mono">{m.trim_removed_cm} cm</td>
+                        <td className="cell-num">{m.trim_removed_cm} cm</td>
                         <td>{m.condition_notes}</td>
                       </tr>
                     ))}
@@ -324,9 +326,11 @@ export default function DonationPage({ api, latestScan }) {
             </>
           )}
 
+          <Divider />
+
           <form className="form-stack" onSubmit={handleAddMeasurement}>
-            <h3 style={{ fontSize: "var(--text-lg)" }}>Log new measurement</h3>
-            {measBanner ? <StatusBanner tone={measBanner.tone}>{measBanner.text}</StatusBanner> : null}
+            <h3 className="text-lg">Log new measurement</h3>
+            {measError ? <StatusBanner tone="error">{measError}</StatusBanner> : null}
 
             <div className="form-grid form-grid-2">
               <TextInput
@@ -394,7 +398,7 @@ export default function DonationPage({ api, latestScan }) {
 
         {/* Donation / Selling Assessor */}
         <section className="surface-panel stack-md" aria-labelledby="assess-heading">
-          <h2 id="assess-heading" className="section-heading">
+          <h2 id="assess-heading" className="section-heading mb-0">
             2. Donation readiness or selling report
           </h2>
 
@@ -506,9 +510,9 @@ export default function DonationPage({ api, latestScan }) {
           </form>
 
           {assessment ? (
-            <div className="surface-subtle stack-md" aria-live="polite">
+            <div className="result-block" aria-live="polite">
               <div className="row-between">
-                <strong style={{ fontSize: "var(--text-lg)" }}>
+                <strong className="text-lg">
                   {assessment.mode === "selling"
                     ? "Hair Selling Report"
                     : assessment.program_name || "Assessment Result"}
@@ -545,7 +549,7 @@ export default function DonationPage({ api, latestScan }) {
                     {assessment.estimated_growth_rate_cm_per_month}
                   </span>
                   <span className="metric-hint">
-                    cm/mo ({assessment.estimation_mode.replaceAll("_", " ")})
+                    cm/mo · {formatGrowthMode(assessment.estimation_mode)}
                   </span>
                 </div>
                 <div className="metric-cell">
@@ -555,7 +559,7 @@ export default function DonationPage({ api, latestScan }) {
                 </div>
                 <div className="metric-cell">
                   <span className="metric-label">Target ready date</span>
-                  <span className="metric-value" style={{ fontSize: "var(--text-base)" }}>
+                  <span className="metric-value text-base">
                     {assessment.estimated_ready_date || "N/A"}
                   </span>
                   <span className="metric-hint">Next check: {assessment.next_checkin_date}</span>
@@ -563,37 +567,38 @@ export default function DonationPage({ api, latestScan }) {
               </div>
 
               {assessment.wig_impact_note ? (
-                <StatusBanner tone="info">{assessment.wig_impact_note}</StatusBanner>
+                <p className="text-sm text-secondary">{assessment.wig_impact_note}</p>
               ) : null}
 
               {assessment.selling_report ? (
-                <div className="surface-panel stack-sm">
-                  <strong>Selling readiness summary</strong>
-                  <span style={{ fontSize: "var(--text-sm)" }}>
-                    Grade: <strong>{assessment.selling_report.condition_grade}</strong> · Recommended
-                    clean-end trim:{" "}
-                    <span className="mono">
-                      {assessment.selling_report.recommended_trim_for_clean_ends_cm} cm
-                    </span>{" "}
-                    · Estimated sellable length:{" "}
-                    <span className="mono">
-                      {assessment.selling_report.estimated_sellable_length_inches} in
+                <>
+                  <Divider />
+                  <div className="stack-xs">
+                    <strong>Selling readiness summary</strong>
+                    <span className="text-sm">
+                      Grade: <strong>{assessment.selling_report.condition_grade}</strong> · Recommended
+                      clean-end trim:{" "}
+                      <span className="mono">
+                        {assessment.selling_report.recommended_trim_for_clean_ends_cm} cm
+                      </span>{" "}
+                      · Estimated sellable length:{" "}
+                      <span className="mono">
+                        {assessment.selling_report.estimated_sellable_length_inches} in
+                      </span>
                     </span>
-                  </span>
-                </div>
+                  </div>
+                </>
               ) : null}
 
-              <ul style={{ margin: 0, paddingInlineStart: "1.2rem", fontSize: "var(--text-sm)" }}>
+              <Divider />
+
+              <ul className="list-bulleted">
                 {assessment.guidance_notes.map((note, idx) => (
-                  <li key={idx} style={{ marginBottom: "var(--space-1)" }}>
-                    {note}
-                  </li>
+                  <li key={idx}>{note}</li>
                 ))}
               </ul>
 
-              <p style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
-                {assessment.disclaimer}
-              </p>
+              <p className="text-xs text-muted">{assessment.disclaimer}</p>
             </div>
           ) : null}
         </section>

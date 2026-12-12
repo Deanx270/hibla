@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import HiblaLogo from "../components/HiblaLogo";
-import { Button, StatusBanner, TextInput } from "../components/ui";
+import { Button, Divider, StatusBanner, TextInput } from "../components/ui";
 
 export default function AuthPage({
   supabaseConfigured,
@@ -12,9 +12,38 @@ export default function AuthPage({
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailError, setEmailError] = useState(null);
+  const [passwordError, setPasswordError] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState(null);
+  const emailInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
+
+  function validateInputs() {
+    const trimmedEmail = email.trim();
+    let firstInvalid = null;
+
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      setEmailError("Enter a valid email address.");
+      firstInvalid = emailInputRef.current;
+    } else {
+      setEmailError(null);
+    }
+
+    if (!password || password.length < 8) {
+      setPasswordError("Password must contain at least 8 characters.");
+      if (!firstInvalid) firstInvalid = passwordInputRef.current;
+    } else {
+      setPasswordError(null);
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -23,6 +52,10 @@ export default function AuthPage({
         tone: "warning",
         text: "Supabase environment variables are not configured in this build. Use Local Preview below.",
       });
+      return;
+    }
+
+    if (!validateInputs()) {
       return;
     }
 
@@ -56,13 +89,7 @@ export default function AuthPage({
           <h1 className="auth-hero-title">
             Hair clipping waste prediction, growth tracking, and concern-first 3D styling.
           </h1>
-          <p
-            style={{
-              marginTop: "var(--space-4)",
-              color: "var(--color-ink-secondary)",
-              maxWidth: "52ch",
-            }}
-          >
+          <p className="auth-lead">
             Built around UN SDG 12 for measurable salon waste reduction and cancer wig donation
             planning. Scan 4 angles in-browser, compare 3D styles, monitor centimeters per month,
             and weigh real dry clippings.
@@ -72,25 +99,25 @@ export default function AuthPage({
         <ul className="hairline-list" aria-label="Core modules">
           <li className="hairline-list-item">
             <strong>4-Angle Browser Vision</strong>
-            <span style={{ color: "var(--color-ink-muted)", fontSize: "var(--text-sm)" }}>
+            <span className="text-muted text-sm">
               MediaPipe segmentation + MobileNetV2 concern checks
             </span>
           </li>
           <li className="hairline-list-item">
             <strong>Interactive 3D Style Ranking</strong>
-            <span style={{ color: "var(--color-ink-muted)", fontSize: "var(--text-sm)" }}>
+            <span className="text-muted text-sm">
               Three.js templates ranked by hair condition first
             </span>
           </li>
           <li className="hairline-list-item">
             <strong>Donation Readiness &amp; Growth</strong>
-            <span style={{ color: "var(--color-ink-muted)", fontSize: "var(--text-sm)" }}>
+            <span className="text-muted text-sm">
               Hair for Hope PH (14+ in, 9 bundles = 1 wig) &amp; Strand Up
             </span>
           </li>
           <li className="hairline-list-item">
             <strong>Clipping Waste Prediction</strong>
-            <span style={{ color: "var(--color-ink-muted)", fontSize: "var(--text-sm)" }}>
+            <span className="text-muted text-sm">
               Physics-grounded XGBoost regression + personal calibration
             </span>
           </li>
@@ -99,11 +126,11 @@ export default function AuthPage({
 
       <main className="auth-form-pane">
         <div className="auth-card form-stack">
-          <div className="stack-sm">
-            <h2 style={{ fontSize: "var(--text-2xl)" }}>
+          <div className="stack-xs">
+            <h2 className="text-2xl">
               {mode === "signin" ? "Sign in to hibla" : "Create participant account"}
             </h2>
-            <p style={{ color: "var(--color-ink-secondary)", fontSize: "var(--text-sm)" }}>
+            <p className="text-secondary text-sm">
               {mode === "signin"
                 ? "Private scans and measurements are isolated to your account."
                 : "Register to store multi-angle scans, growth logs, and weighed visits."}
@@ -112,13 +139,18 @@ export default function AuthPage({
 
           {banner ? <StatusBanner tone={banner.tone}>{banner.text}</StatusBanner> : null}
 
-          <form className="form-stack" onSubmit={handleSubmit}>
+          <form className="form-stack" noValidate onSubmit={handleSubmit}>
             <TextInput
+              ref={emailInputRef}
               name="email"
               type="email"
               label="Email address"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              error={emailError}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (emailError) setEmailError(null);
+              }}
               autoComplete={mode === "signin" ? "username" : "email"}
               autoCorrect="off"
               autoCapitalize="none"
@@ -136,14 +168,19 @@ export default function AuthPage({
               </span>
               <div className="password-wrap">
                 <input
+                  ref={passwordInputRef}
                   id="auth-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
                   className="input-control"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (passwordError) setPasswordError(null);
+                  }}
                   minLength={8}
-                  aria-describedby="pwd-hint"
+                  aria-describedby={passwordError ? "pwd-hint pwd-error" : "pwd-hint"}
+                  aria-invalid={passwordError ? "true" : undefined}
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   enterKeyHint="done"
                   required
@@ -162,6 +199,11 @@ export default function AuthPage({
                   )}
                 </button>
               </div>
+              {passwordError ? (
+                <span id="pwd-error" className="field-error" role="alert">
+                  {passwordError}
+                </span>
+              ) : null}
             </div>
 
             <Button type="submit" fullWidth loading={loading}>
@@ -176,26 +218,21 @@ export default function AuthPage({
               onClick={() => {
                 setMode((prev) => (prev === "signin" ? "signup" : "signin"));
                 setBanner(null);
+                setEmailError(null);
+                setPasswordError(null);
               }}
             >
               {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
             </button>
           </div>
 
-          <hr
-            style={{
-              border: 0,
-              borderTop: "1px solid var(--color-border-hairline)",
-              inlineSize: "100%",
-              margin: 0,
-            }}
-          />
+          <Divider />
 
-          <div className="stack-sm">
+          <div className="stack-xs">
             <Button type="button" variant="outline" fullWidth onClick={onEnterDemo}>
               Explore Local Preview
             </Button>
-            <p style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
+            <p className="text-xs text-muted">
               Runs locally with sample subject records so you can inspect the 4-angle scan flow,
               Three.js 3D viewer, and waste predictions immediately.
             </p>
