@@ -9,7 +9,7 @@ import {
   LogOut,
 } from "lucide-react";
 import HiblaLogo from "./HiblaLogo";
-import { Button, ModalDialog, SelectInput, StatusBanner, TextInput } from "./ui";
+import { Button, Divider, ModalDialog, SelectInput, StatusBanner, TextInput, Toast } from "./ui";
 
 export const NAV_ITEMS = [
   { id: "overview", label: "Overview", mobileLabel: "Overview", icon: LayoutDashboard },
@@ -27,6 +27,8 @@ export default function AppShell({
   onUpdateProfile,
   onSignOut,
   onCheckApiHealth,
+  toastMessage,
+  onDismissToast,
   children,
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -72,6 +74,7 @@ export default function AppShell({
   }
 
   const subjectBadge = profile?.anonymized_code || (isDemo ? "preview_subject" : "Set code");
+  const sexLabel = profile?.sex ? profile.sex[0].toUpperCase() + profile.sex.slice(1) : "Unset";
 
   return (
     <div className="app-shell">
@@ -92,6 +95,15 @@ export default function AppShell({
           <span>{subjectBadge}</span>
         </button>
       </header>
+
+      {isDemo ? (
+        <div className="preview-strip">
+          <span>Local Preview · In-memory sample data</span>
+          <button type="button" className="preview-strip-btn" onClick={onSignOut}>
+            Sign in
+          </button>
+        </div>
+      ) : null}
 
       {/* Desktop Sidebar Rail */}
       <aside className="desktop-sidebar">
@@ -121,12 +133,12 @@ export default function AppShell({
         </div>
 
         <div className="sidebar-footer">
-          <div className="stack-sm">
-            <span style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-muted)" }}>
-              {isDemo ? "Local Preview Mode" : "Signed-in Subject"}
+          <div className="stack-xs">
+            <span className="preview-chip">
+              {isDemo ? "Local Preview" : "Authenticated"}
             </span>
-            <strong style={{ fontSize: "var(--text-sm)" }}>
-              {subjectBadge} · {profile?.sex || "sex unset"}
+            <strong className="text-sm">
+              {subjectBadge} · {sexLabel}
             </strong>
           </div>
           <Button variant="outline" size="sm" fullWidth onClick={openProfileModal}>
@@ -135,29 +147,14 @@ export default function AppShell({
           </Button>
           <Button variant="ghost" size="sm" fullWidth onClick={onSignOut}>
             <LogOut size={16} aria-hidden="true" />
-            <span>{isDemo ? "Exit Preview" : "Sign out"}</span>
+            <span>{isDemo ? "Sign in / Exit preview" : "Sign out"}</span>
           </Button>
         </div>
       </aside>
 
       {/* Main Content */}
       <main id="main-content" className="app-main">
-        <div className="main-inner">
-          {isDemo ? (
-            <StatusBanner
-              tone="info"
-              action={
-                <Button variant="outline" size="sm" onClick={onSignOut}>
-                  Sign in with account
-                </Button>
-              }
-            >
-              <strong>Local Preview Mode:</strong> Changes stay in browser memory. Sign in with
-              Supabase credentials to store private scans and measurements in PostgreSQL.
-            </StatusBanner>
-          ) : null}
-          {children}
-        </div>
+        <div className="main-inner">{children}</div>
       </main>
 
       {/* Mobile Bottom Tab Bar */}
@@ -180,7 +177,10 @@ export default function AppShell({
         })}
       </nav>
 
-      {/* Profile & Settings Dialog */}
+      {/* Non-blocking Confirmation Toast */}
+      <Toast message={toastMessage} onDismiss={onDismissToast} />
+
+      {/* Profile & Settings Dialog / Mobile Bottom Sheet */}
       <ModalDialog
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
@@ -215,7 +215,7 @@ export default function AppShell({
             ]}
           />
 
-          <div className="row-wrap" style={{ justifyContent: "space-between" }}>
+          <div className="row-between">
             <Button type="button" variant="outline" size="sm" onClick={handlePingApi}>
               Check API health
             </Button>
@@ -225,16 +225,14 @@ export default function AppShell({
           </div>
 
           {healthText ? (
-            <p style={{ fontSize: "var(--text-xs)", color: "var(--color-ink-secondary)" }}>
-              {healthText}
-            </p>
+            <p className="text-xs text-secondary">{healthText}</p>
           ) : null}
 
-          <hr style={{ border: 0, borderTop: "1px solid var(--color-border-hairline)", inlineSize: "100%" }} />
+          <Divider />
 
           <Button type="button" variant="ghost" fullWidth onClick={onSignOut}>
             <LogOut size={16} aria-hidden="true" />
-            <span>{isDemo ? "Exit Preview Mode" : "Sign out"}</span>
+            <span>{isDemo ? "Sign in / Exit preview" : "Sign out"}</span>
           </Button>
         </form>
       </ModalDialog>

@@ -168,9 +168,9 @@ export function StatusBanner({ tone = "info", children, action }) {
 
   return (
     <div className={`status-banner status-banner--${tone}`} role={role}>
-      <Icon size={18} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-      <div style={{ flex: "1 1 auto" }}>{children}</div>
-      {action ? <div style={{ flexShrink: 0 }}>{action}</div> : null}
+      <Icon size={18} strokeWidth={2} aria-hidden="true" className="banner-icon" />
+      <div className="banner-body">{children}</div>
+      {action ? <div className="banner-action">{action}</div> : null}
     </div>
   );
 }
@@ -180,15 +180,24 @@ export function EmptyState({ icon: Icon, title, description, action }) {
     <div className="empty-state">
       {Icon ? <Icon size={22} aria-hidden="true" color="var(--color-primary)" /> : null}
       <div className="stack-sm">
-        <h3 style={{ fontSize: "var(--text-lg)" }}>{title}</h3>
-        <p style={{ color: "var(--color-ink-secondary)", fontSize: "var(--text-sm)", maxWidth: "56ch" }}>
-          {description}
-        </p>
+        <h3 className="text-lg">{title}</h3>
+        <p className="empty-description">{description}</p>
       </div>
       {action ? <div>{action}</div> : null}
     </div>
   );
 }
+
+export function Divider() {
+  return <hr className="divider-hairline" />;
+}
+
+const SKELETON_LINE_CLASSES = [
+  "skeleton-line skeleton-line--title",
+  "skeleton-line skeleton-line--long",
+  "skeleton-line skeleton-line--mid",
+  "skeleton-line skeleton-line--long",
+];
 
 export function SkeletonBlock({ rows = 3 }) {
   return (
@@ -196,11 +205,39 @@ export function SkeletonBlock({ rows = 3 }) {
       {Array.from({ length: rows }).map((_, idx) => (
         <div
           key={idx}
-          className="skeleton-line"
-          style={{ inlineSize: idx === 0 ? "58%" : idx % 2 === 1 ? "94%" : "76%" }}
+          className={SKELETON_LINE_CLASSES[idx % SKELETON_LINE_CLASSES.length]}
         />
       ))}
     </div>
+  );
+}
+
+export function MetricStripSkeleton() {
+  return (
+    <div className="metric-strip" aria-busy="true" aria-label="Loading key metrics">
+      {Array.from({ length: 4 }).map((_, idx) => (
+        <div className="metric-cell" key={idx}>
+          <div className="skeleton-line skeleton-line--mid" />
+          <div className="skeleton-line skeleton-line--short" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ListRowSkeleton({ rows = 3 }) {
+  return (
+    <ul className="hairline-list" aria-busy="true" aria-label="Loading items">
+      {Array.from({ length: rows }).map((_, idx) => (
+        <li className="hairline-list-item" key={idx}>
+          <div className="stack-xs" style={{ flex: "1 1 220px" }}>
+            <div className="skeleton-line skeleton-line--title" />
+            <div className="skeleton-line skeleton-line--long" />
+          </div>
+          <div className="skeleton-line skeleton-line--short" style={{ inlineSize: 96 }} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -261,8 +298,9 @@ export function ModalDialog({ open, onClose, title, children }) {
         }
       }}
     >
-      <div className="row-between" style={{ marginBottom: "var(--space-4)" }}>
-        <h2 id={titleId} style={{ fontSize: "var(--text-xl)" }}>
+      <div className="dialog-grabber" aria-hidden="true" />
+      <div className="dialog-header">
+        <h2 id={titleId} className="text-xl">
           {title}
         </h2>
         <button
@@ -276,5 +314,34 @@ export function ModalDialog({ open, onClose, title, children }) {
       </div>
       {children}
     </dialog>
+  );
+}
+
+export function Toast({ message, onDismiss }) {
+  useEffect(() => {
+    if (!message) return undefined;
+    const timer = window.setTimeout(() => {
+      onDismiss();
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [message, onDismiss]);
+
+  if (!message) return null;
+
+  return (
+    <div className="toast-region" role="status" aria-live="polite">
+      <div className="toast-card">
+        <CheckCircle2 size={17} aria-hidden="true" />
+        <span>{message}</span>
+        <button
+          type="button"
+          className="toast-dismiss"
+          aria-label="Dismiss notification"
+          onClick={onDismiss}
+        >
+          <X size={15} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
   );
 }
