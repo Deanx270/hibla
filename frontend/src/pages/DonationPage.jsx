@@ -69,7 +69,7 @@ function GrowthChartSvg({ measurements, targetCm }) {
                 y={y + 4}
                 textAnchor="end"
                 fontSize="11"
-                fill="var(--color-ink-muted)"
+                fill="var(--color-ink-secondary)"
                 fontFamily="var(--font-mono)"
               >
                 {tick}
@@ -312,7 +312,7 @@ export default function DonationPage({ api, latestScan, onNotify }) {
                   <tbody>
                     {measurements.map((m) => (
                       <tr key={m.id}>
-                        <td className="mono">{m.visit_date}</td>
+                        <td className="cell-date">{m.visit_date}</td>
                         <td className="cell-num">
                           {m.length_cm} cm ({m.length_inches} in)
                         </td>
@@ -364,7 +364,8 @@ export default function DonationPage({ api, latestScan, onNotify }) {
                 min="0"
                 max="120"
                 inputMode="decimal"
-                label="Trim removed since last check (cm)"
+                label="Trim removed (cm)"
+                hint="Since previous check"
                 value={trimRemovedCm}
                 onChange={(e) => setTrimRemovedCm(e.target.value)}
               />
@@ -374,7 +375,7 @@ export default function DonationPage({ api, latestScan, onNotify }) {
                 value={calibMethod}
                 onChange={(e) => setCalibMethod(e.target.value)}
                 options={[
-                  { value: "both", label: "Tape measure + reference card" },
+                  { value: "both", label: "Tape + reference card" },
                   { value: "tape_measure", label: "Tape measure" },
                   { value: "reference_card", label: "Reference card" },
                 ]}
@@ -418,7 +419,7 @@ export default function DonationPage({ api, latestScan, onNotify }) {
             />
 
             {mode === "donation" ? (
-              <div className="form-grid form-grid-2">
+              <div className={organization === "custom" ? "form-grid form-grid-2" : "form-stack"}>
                 <SelectInput
                   name="organization"
                   label="Receiving program"
@@ -467,7 +468,8 @@ export default function DonationPage({ api, latestScan, onNotify }) {
                 min="0"
                 max="30"
                 inputMode="decimal"
-                label="Planned maintenance trim (cm / quarter)"
+                label="Quarterly trim (cm)"
+                hint="Planned maintenance trim"
                 value={plannedTrimQuarter}
                 onChange={(e) => setPlannedTrimQuarter(e.target.value)}
               />
@@ -482,26 +484,28 @@ export default function DonationPage({ api, latestScan, onNotify }) {
               required
             />
 
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={consentAck}
-                onChange={(e) => setConsentAck(e.target.checked)}
-              />
-              <span>
-                Acknowledge maintenance check-in reminders (informational only; organization confirms
-                final eligibility).
-              </span>
-            </label>
+            <div className="checkbox-group">
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={consentAck}
+                  onChange={(e) => setConsentAck(e.target.checked)}
+                />
+                <span>
+                  Acknowledge maintenance check-in reminders (informational only; organization confirms
+                  final eligibility).
+                </span>
+              </label>
 
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={savePlan}
-                onChange={(e) => setSavePlan(e.target.checked)}
-              />
-              <span>Save this plan to my profile summary.</span>
-            </label>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={savePlan}
+                  onChange={(e) => setSavePlan(e.target.checked)}
+                />
+                <span>Save this plan to my profile summary.</span>
+              </label>
+            </div>
 
             <Button type="submit" loading={assessing}>
               <HeartHandshake size={17} aria-hidden="true" />

@@ -380,7 +380,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
               value={calibrationMethod}
               onChange={(e) => setCalibrationMethod(e.target.value)}
               options={[
-                { value: "both", label: "Tape measure + reference card" },
+                { value: "both", label: "Tape + reference card" },
                 { value: "tape_measure", label: "Tape measure / ruler" },
                 { value: "reference_card", label: "Standard card scale" },
               ]}

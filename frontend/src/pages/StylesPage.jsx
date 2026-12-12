@@ -149,7 +149,7 @@ export default function StylesPage({
         </div>
 
         <form className="form-stack" onSubmit={handleSubmit}>
-          <div className="form-grid form-grid-4">
+          <div className="form-grid form-grid-2">
             <RadioGroup
               legend="Baseline category"
               name="rec_sex"

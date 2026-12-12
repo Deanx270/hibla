@@ -975,7 +975,7 @@
   font-weight: 600;
   color: var(--color-ink);
   border-bottom: 1px solid var(--color-border-hairline);
-  background: var(--color-surface-low);
+  background: var(--color-canvas);
 }
 
 .data-table th,
@@ -994,6 +994,12 @@
 
 .data-table .cell-num {
   text-align: end;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data-table .cell-date {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1345,7 +1351,7 @@
 .growth-svg {
   inline-size: 100%;
   block-size: auto;
-  background: var(--color-surface-low);
+  background: var(--color-surface);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border-hairline);
 }

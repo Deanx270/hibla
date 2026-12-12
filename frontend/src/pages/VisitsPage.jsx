@@ -246,7 +246,7 @@ export default function VisitsPage({
               step="0.1"
               min="0"
               inputMode="decimal"
-              label="Actual weighed clippings (grams, optional)"
+              label="Actual clippings (g, optional)"
               hint="Leave blank pre-cut and record after weighing dry hair."
               value={actualWeightG}
               onChange={(e) => setActualWeightG(e.target.value)}
