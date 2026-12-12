@@ -28,6 +28,32 @@ const SCAN_SLOTS = [
   },
 ];
 
+function AngleGuide({ angle }) {
+  const profile = angle === "left" || angle === "right";
+  return (
+    <svg className="angle-guide" viewBox="0 0 80 80" aria-hidden="true"
+      fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="40" cy="40" r="39" fill="var(--color-primary-tint)" stroke="none" />
+      <g transform={angle === "right" ? "translate(80 0) scale(-1 1)" : undefined}>
+        {angle === "closeup_ends" ? (
+          <path d="M25 16Q36 42 19 56M32 14Q44 44 27 61M40 12Q50 42 38 60L32 65M38 60L40 68M48 16Q58 42 48 63M56 21Q62 39 57 54" />
+        ) : profile ? (
+          <path d="M25 30C25 9 58 8 59 33L63 61H41C47 50 44 38 39 33Q32 30 30 23L25 30V35L20 43L25 44Q25 54 32 52L36 51M32 52L33 58L23 63M43 24Q55 29 54 53M29 35H31" />
+        ) : (
+          <>
+            <path d="M19 58Q22 52 22 32C22 7 58 7 58 32Q58 52 61 58L49 62M31 62L19 58" />
+            {angle === "front" ? (
+              <path d="M27 33Q38 30 39 22Q43 30 53 33C53 59 27 59 27 33ZM32 36H35M45 36H48M37 45Q40 47 43 45M34 51L33 57L26 60M46 51L47 57L54 60" />
+            ) : (
+              <path d="M31 62Q40 65 49 62M33 23Q28 29 29 55M40 25V57M47 23Q52 29 51 55" />
+            )}
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+
 function getFileExtension(file) {
   const parts = file.name.toLowerCase().split(".");
   const ext = parts.length > 1 ? parts.pop() : "jpg";
@@ -216,8 +242,8 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
   return (
     <div className="stack-md">
       <PageHeader
-        title="4-Angle Hair Scan & Browser Vision"
-        subtitle="Capture dry hair from four angles with a 15 cm ruler at the shoulder plane. Hair segmentation and concern checks run inside your browser before uploading to private storage."
+        title="4-angle hair scan"
+        subtitle="Photograph dry hair in even lighting. Hold a 15 cm ruler at shoulder level for the back view."
       />
 
       {/* Capture Grid */}
@@ -225,10 +251,10 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
         <div className="row-between">
           <div>
             <h2 id="capture-heading" className="section-heading">
-              1. Capture multi-angle photos ({attachedCount}/5 attached)
+              Scan photos
             </h2>
             <p className="section-lead mb-0">
-              Use camera capture on mobile or choose existing dry-hair photos.
+              {attachedCount} of 5 photos added · The close-up is optional.
             </p>
           </div>
           <Button
@@ -271,7 +297,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
                     alt={`${slot.label} dry hair preview`}
                     className="capture-thumb"
                   />
-                ) : null}
+                ) : <AngleGuide angle={slot.key} />}
 
                 <div className="row-wrap">
                   <label htmlFor={inputId} className="btn btn-outline btn-sm capture-upload-btn">
@@ -279,6 +305,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
                     <span>{url ? "Replace" : "Add photo"}</span>
                   </label>
                   <input
+                    aria-label={slot.label + " photo"}
                     id={inputId}
                     type="file"
                     accept="image/*"
@@ -337,7 +364,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
       {/* Verification & Save Form */}
       <section className="surface-panel stack-md" aria-labelledby="verify-heading">
         <h2 id="verify-heading" className="section-heading mb-0">
-          2. Verify measurements &amp; save scan
+          Review measurements
         </h2>
 
         {saveBanner ? (
@@ -465,7 +492,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
               Save scan record
             </Button>
             <Button type="button" variant="outline" onClick={onGoToStyles}>
-              Skip to 3D Style Ranking
+              Go to style studio
             </Button>
           </div>
         </form>
