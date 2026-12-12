@@ -133,8 +133,8 @@ export default function StylesPage({
   return (
     <div className="stack-md">
       <PageHeader
-        title="Concern-First 3D Style Recommendations"
-        subtitle="Haircuts are ranked 40% toward resolving split ends, dryness, or scalp concerns, 25% toward face and texture balance, 20% maintenance fit, and 15% donation readiness."
+        title="Style studio"
+        subtitle="Compare cuts in 3D. Hair condition carries the most weight, followed by fit, upkeep, and donation readiness."
       />
 
       {/* Compact Primary Filter Bar with Progressive Disclosure */}
@@ -372,12 +372,19 @@ export default function StylesPage({
                       <Button
                         size="sm"
                         variant={isSelected ? "secondary" : "outline"}
-                        onClick={() => setSelectedTemplate(item)}
+                        onClick={() => {
+                          setSelectedTemplate(item);
+                          if (window.matchMedia("(max-width: 1099px)").matches) {
+                            const viewer = document.getElementById("viewer-heading");
+                            viewer?.focus({ preventScroll: true });
+                            viewer?.scrollIntoView({ block: "start" });
+                          }
+                        }}
                       >
                         {isSelected ? (
                           <>
                             <Check size={15} aria-hidden="true" />
-                            <span>Viewing in 3D</span>
+                            <span>View selected style</span>
                           </>
                         ) : (
                           <span>Preview in 3D</span>
@@ -412,8 +419,8 @@ export default function StylesPage({
         {/* Interactive Three.js 3D Viewer */}
         <aside className="sticky-pane stack-md" aria-labelledby="viewer-heading">
           <div className="pane-header">
-            <h2 id="viewer-heading" className="section-heading mb-0">
-              3D Haircut Visualization
+            <h2 id="viewer-heading" tabIndex={-1} className="section-heading mb-0">
+              3D preview
             </h2>
           </div>
 
@@ -425,9 +432,7 @@ export default function StylesPage({
           />
 
           <p className="text-xs text-muted">
-            Drag or swipe to orbit around the head bust, pinch or scroll to zoom, or select a
-            camera angle button above. Automatically loads custom Colab/Blender{" "}
-            <code>.glb</code> meshes when placed in <code>/models/haircuts/</code>.
+            Drag to rotate, pinch or scroll to zoom, or choose a camera angle above.
           </p>
         </aside>
       </div>

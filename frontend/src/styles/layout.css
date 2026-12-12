@@ -1532,3 +1532,5 @@ input[type="color"].color-picker-input--standalone {
   .metric-value { font-size: 1.4rem; }
   .bottom-nav-btn[aria-current="page"] { background: var(--color-primary-tint); }
 }
+
+#viewer-heading { scroll-margin-top: 80px; }
