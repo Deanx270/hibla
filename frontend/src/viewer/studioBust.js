@@ -102,28 +102,26 @@ function faceWidth(y, cheek, jaw) {
 
 function face(shape, mobile) {
   const [cheek, jaw, length] = proportions(shape);
-  return loft(skull, mobile ? 104 : 144, mobile ? 104 : 128, (x, y, z, forward) => {
-    const u = abs(x);
-    const mask = THREE.MathUtils.smoothstep(forward, .12, .75);
-    const spot = (cx, cy, w, h) => bell(u - cx, w) * bell(y - cy, h);
-    const width = faceWidth(y, cheek, jaw);
-    const featureWidth = 1 + (width - 1) * THREE.MathUtils.smoothstep(u, .06, .18);
-    const socket = spot(.129, .355, .094, .051);
-    const mouth = spot(0, .124 + .006 * bell(u - .035, .025), .093, .006);
-    // Malar plane, orbital recess, brow and closed eyelid.
-    const lid = spot(.127, .338 + .013 * ((u - .127) / .08) ** 2, .077, .008);
-    const eyes = .032 * spot(.17, .266, .105, .075) - .033 * socket
-      + .023 * spot(.115, .409 - .5 * (u - .135) ** 2, .104, .033)
-      + .031 * spot(.126, .351, .073, .027)
-      - .016 * lid;
-    const nose = .058 * spot(0, .309, .043, .113)
-      + .048 * spot(0, .24, .039, .034) + .026 * spot(.048, .224, .023, .02)
-      - .011 * spot(.032, .211, .014, .009);
-    const lips = .021 * spot(.029, .143, .064, .017) + .024 * spot(0, .108, .081, .018)
-      - .011 * mouth - .01 * spot(0, .073, .08, .015) + .015 * spot(0, .032, .09, .04);
-    return [x * featureWidth, y + Math.min(0, y - .35) * (length - 1),
-      z + mask * (eyes + nose + lips), 1 - mask * (.19 * socket + .58 * mouth + .62 * lid + .39 * spot(.032, .211, .014, .009))];
-  });
+  const resolution = mobile ? 104 : 144;
+  const geometry = loft(skull, resolution, mobile ? 104 : 128, (x, y, z) => [
+    x * faceWidth(y, cheek, jaw),
+    y + Math.min(0, y - .35) * (length - 1),
+    z,
+  ]);
+
+  // Keep the smooth face normals from the loft. Only the silhouette
+  // picks up the bridge and tip, without a hard shadow in front view.
+  const positions = geometry.getAttribute("position");
+  for (let i = 0; i < positions.count; i++) {
+    const z = positions.getZ(i);
+    if (z <= .2) continue;
+    const x = positions.getX(i);
+    const y = positions.getY(i);
+    const bridge = .041 * bell(x, .064) * bell(y - .305, .107);
+    const tip = .044 * bell(x, .052) * bell(y - .241, .042);
+    positions.setZ(i, z + bridge + tip);
+  }
+  return geometry;
 }
 
 function ear(side, shape) {
