@@ -55,17 +55,17 @@ export function Field({
         {label}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
-      {hint ? (
-        <span id={hintId} className="field-hint">
-          {hint}
-        </span>
-      ) : null}
       {children({
         id: fieldId,
         "aria-describedby": describedBy,
         "aria-invalid": error ? "true" : undefined,
         required,
       })}
+      {hint ? (
+        <span id={hintId} className="field-hint">
+          {hint}
+        </span>
+      ) : null}
       {error ? (
         <span id={errId} className="field-error" role="alert">
           {error}

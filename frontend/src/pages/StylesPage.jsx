@@ -418,7 +418,7 @@ export default function StylesPage({
               <input
                 id="viewer-tint-picker"
                 type="color"
-                className="color-picker-input"
+                className="color-picker-input color-picker-input--standalone"
                 value={hairColorHex}
                 onChange={(e) => setHairColorHex(e.target.value.toUpperCase())}
               />

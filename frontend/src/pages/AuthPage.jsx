@@ -163,9 +163,6 @@ export default function AuthPage({
               <label className="field-label" htmlFor="auth-password">
                 Password <span aria-hidden="true">*</span>
               </label>
-              <span id="pwd-hint" className="field-hint">
-                Minimum 8 characters.
-              </span>
               <div className="password-wrap">
                 <input
                   ref={passwordInputRef}
@@ -199,6 +196,9 @@ export default function AuthPage({
                   )}
                 </button>
               </div>
+              <span id="pwd-hint" className="field-hint">
+                Minimum 8 characters.
+              </span>
               {passwordError ? (
                 <span id="pwd-error" className="field-error" role="alert">
                   {passwordError}

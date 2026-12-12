@@ -390,8 +390,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
               <label className="field-label" htmlFor="hair-color-input">
                 Detected hair color
               </label>
-              <span className="field-hint">Tints the 3D hair preview</span>
-              <div className="row-wrap">
+              <div className="color-field-box">
                 <input
                   id="hair-color-input"
                   name="detected_hair_color_hex"
@@ -402,6 +401,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
                 />
                 <span className="mono text-sm">{hairColorHex}</span>
               </div>
+              <span className="field-hint">Tints the 3D hair preview</span>
             </div>
           </div>
 
