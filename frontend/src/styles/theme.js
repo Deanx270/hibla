@@ -1,15 +1,11 @@
-/**
- * Non-CSS theme token bridge for WebGL (Three.js) and hair-color swatch defaults.
- * Mirrors semantic tokens defined in ./tokens.css.
- */
-
+/** WebGL palette shared with the Mineral Mist / Deep Petrol interface. */
 export const DEFAULT_HAIR_HEX = "#2C221E";
 
 export const VIEWER_TOKENS = {
   background: "#EAF0F1",
-  bustClay: "#DDD2C5",
-  hemiSky: "#FFFDF9",
-  hemiGround: "#B9A998",
-  keyLight: "#FFF8ED",
-  rimLight: "#DCE6DF",
+  bustClay: "#D3CEC6",
+  shadow: "#153F48",
+  keyLight: "#FFFCF8",
+  rimLight: "#D4F0F5",
+  fiberSheen: "#AEA6A0",
 };
