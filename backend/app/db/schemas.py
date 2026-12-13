@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 CalibrationMethod = Literal["tape_measure", "reference_card", "both"]
 SexType = Literal["male", "female"]
@@ -43,11 +43,23 @@ class ProfileResponse(BaseModel):
     created_at: datetime
 
 
+def _strip_text(value: Any) -> Any:
+    """Strip surrounding whitespace so blank strings trigger min_length validation."""
+    return value.strip() if isinstance(value, str) else value
+
+
 class ProfileUpdateRequest(BaseModel):
     """Editable fields on the authenticated user's profile."""
 
-    anonymized_code: str | None = Field(default=None, min_length=2, max_length=64)
+    anonymized_code: str | None = Field(
+        default=None, min_length=2, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
     sex: SexType | None = None
+
+    @field_validator("anonymized_code", mode="before")
+    @classmethod
+    def strip_anonymized_code(cls, value: Any) -> Any:
+        return _strip_text(value)
 
 
 class SignedUploadUrlRequest(BaseModel):
@@ -92,7 +104,9 @@ class HairScanCreate(BaseModel):
     detected_hair_color_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     concern_scores_json: dict[str, float] = Field(default_factory=dict)
     calibration_method: CalibrationMethod | None = None
-    measured_length_cm: float | None = Field(default=None, ge=0.5, le=150.0)
+    measured_length_cm: float | None = Field(
+        default=None, ge=0.5, le=150.0, allow_inf_nan=False
+    )
 
 
 class HairScanResponse(BaseModel):
@@ -118,11 +132,16 @@ class LengthMeasurementCreate(BaseModel):
 
     scan_id: UUID | None = None
     visit_date: date
-    length_cm: float = Field(..., ge=0.5, le=150.0)
-    length_inches: float | None = Field(default=None, ge=0.2, le=60.0)
+    length_cm: float = Field(..., ge=0.5, le=150.0, allow_inf_nan=False)
+    length_inches: float | None = Field(default=None, ge=0.2, le=60.0, allow_inf_nan=False)
     calibration_method: CalibrationMethod
     condition_notes: str = Field(default="healthy", min_length=1, max_length=255)
-    trim_removed_cm: float = Field(default=0.0, ge=0.0, le=120.0)
+    trim_removed_cm: float = Field(default=0.0, ge=0.0, le=120.0, allow_inf_nan=False)
+
+    @field_validator("condition_notes", mode="before")
+    @classmethod
+    def strip_condition_notes(cls, value: Any) -> Any:
+        return _strip_text(value)
 
     @model_validator(mode="after")
     def populate_length_inches(self) -> "LengthMeasurementCreate":
@@ -154,22 +173,29 @@ class VisitCreate(BaseModel):
 
     scan_id: UUID | None = None
     is_synthetic: bool = False
-    pre_cut_length_cm: float = Field(..., ge=1.0, le=150.0)
+    pre_cut_length_cm: float = Field(..., ge=1.0, le=150.0, allow_inf_nan=False)
     hair_density_level: DensityLevel
     hair_texture: HairTexture
     chosen_cut_type: CutType
-    length_removed_cm: float = Field(..., ge=0.2, le=120.0)
+    length_removed_cm: float = Field(..., ge=0.2, le=120.0, allow_inf_nan=False)
     wet_or_dry: WetOrDry = "dry"
-    predicted_weight_g: float | None = Field(default=None, ge=0.0)
-    actual_weight_g: float | None = Field(default=None, ge=0.0)
+    predicted_weight_g: float | None = Field(default=None, ge=0.0, le=2000.0, allow_inf_nan=False)
+    actual_weight_g: float | None = Field(default=None, ge=0.0, le=2000.0, allow_inf_nan=False)
     visit_date: datetime | None = None
     notes: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_removal_not_exceeding_pre_cut(self) -> "VisitCreate":
+        """Ensure hair removed does not exceed pre-cut measured hair length."""
+        if self.length_removed_cm > self.pre_cut_length_cm:
+            raise ValueError("length_removed_cm cannot exceed pre_cut_length_cm")
+        return self
 
 
 class VisitActualWeightUpdate(BaseModel):
     """Post-cut payload recording actual dry weighed clippings in grams."""
 
-    actual_weight_g: float = Field(..., ge=0.0)
+    actual_weight_g: float = Field(..., ge=0.0, le=2000.0, allow_inf_nan=False)
     notes: str | None = Field(default=None, max_length=500)
 
 
@@ -225,13 +251,20 @@ class WastePredictionRequest(BaseModel):
     """Input features for Module 1 hair clipping waste prediction."""
 
     sex: SexType | None = None
-    pre_cut_length_cm: float = Field(..., ge=1.0, le=150.0)
+    pre_cut_length_cm: float = Field(..., ge=1.0, le=150.0, allow_inf_nan=False)
     hair_density_level: DensityLevel
     hair_texture: HairTexture
     cut_type: CutType
-    length_removed_cm: float = Field(..., ge=0.2, le=120.0)
+    length_removed_cm: float = Field(..., ge=0.2, le=120.0, allow_inf_nan=False)
     wet_or_dry: WetOrDry = "dry"
     use_history_calibration: bool = True
+
+    @model_validator(mode="after")
+    def validate_removal_not_exceeding_pre_cut(self) -> "WastePredictionRequest":
+        """Ensure hair removed does not exceed pre-cut measured hair length."""
+        if self.length_removed_cm > self.pre_cut_length_cm:
+            raise ValueError("length_removed_cm cannot exceed pre_cut_length_cm")
+        return self
 
 
 class WastePredictionResponse(BaseModel):
@@ -251,14 +284,19 @@ class DonationAssessRequest(BaseModel):
 
     mode: DonationMode = "donation"
     organization: DonationOrg | None = None
-    target_length_inches: float | None = Field(default=None, ge=0.0, le=40.0)
-    current_length_cm: float | None = Field(default=None, ge=0.5, le=150.0)
+    target_length_inches: float | None = Field(default=None, ge=0.0, le=40.0, allow_inf_nan=False)
+    current_length_cm: float | None = Field(default=None, ge=0.5, le=150.0, allow_inf_nan=False)
     condition_notes: str = Field(default="healthy", min_length=1, max_length=255)
-    planned_trim_cm_per_quarter: float = Field(default=0.0, ge=0.0, le=30.0)
+    planned_trim_cm_per_quarter: float = Field(default=0.0, ge=0.0, le=30.0, allow_inf_nan=False)
     hair_texture: HairTexture | None = None
     hair_density_level: DensityLevel | None = None
     consent_acknowledged: bool = False
     save_plan: bool = False
+
+    @field_validator("condition_notes", mode="before")
+    @classmethod
+    def strip_condition_notes(cls, value: Any) -> Any:
+        return _strip_text(value)
 
 
 class SellingReport(BaseModel):

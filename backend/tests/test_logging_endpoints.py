@@ -214,3 +214,72 @@ def test_donation_plan_upsert_and_get(client: TestClient) -> None:
     assert fetched.status_code == 200
     assert fetched.json()["predicted_months_remaining"] == 4.5
     assert fetched.json()["consent_acknowledged"] is True
+
+
+def test_logging_endpoints_enforce_cross_field_weight_and_whitespace_bounds(
+    client: TestClient,
+) -> None:
+    headers_a = auth_headers(make_hs256_token(sub=USER_A_ID))
+
+    bad_profile = client.patch(
+        "/api/v1/profile/me",
+        headers=headers_a,
+        json={"anonymized_code": "   "},
+    )
+    assert bad_profile.status_code == 422
+
+    bad_measurement = client.post(
+        "/api/v1/measurements",
+        headers=headers_a,
+        json={
+            "visit_date": "2026-02-10",
+            "length_cm": 30.0,
+            "calibration_method": "tape_measure",
+            "condition_notes": "   ",
+            "trim_removed_cm": 0.0,
+        },
+    )
+    assert bad_measurement.status_code == 422
+
+    bad_visit = client.post(
+        "/api/v1/visits",
+        headers=headers_a,
+        json={
+            "is_synthetic": False,
+            "pre_cut_length_cm": 8.0,
+            "hair_density_level": "medium",
+            "hair_texture": "straight",
+            "chosen_cut_type": "trim",
+            "length_removed_cm": 10.0,
+        },
+    )
+    assert bad_visit.status_code == 422
+
+    valid_visit = client.post(
+        "/api/v1/visits",
+        headers=headers_a,
+        json={
+            "is_synthetic": False,
+            "pre_cut_length_cm": 30.0,
+            "hair_density_level": "medium",
+            "hair_texture": "straight",
+            "chosen_cut_type": "trim",
+            "length_removed_cm": 5.0,
+        },
+    )
+    assert valid_visit.status_code == 201
+    visit_id = valid_visit.json()["id"]
+
+    neg_weight = client.patch(
+        f"/api/v1/visits/{visit_id}/actual-weight",
+        headers=headers_a,
+        json={"actual_weight_g": -1.0},
+    )
+    assert neg_weight.status_code == 422
+
+    excess_weight = client.patch(
+        f"/api/v1/visits/{visit_id}/actual-weight",
+        headers=headers_a,
+        json={"actual_weight_g": 2001.0},
+    )
+    assert excess_weight.status_code == 422

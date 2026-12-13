@@ -271,3 +271,14 @@ def test_exported_conformal_coverage_matches_untouched_predictions(
     assert overall["count"] == len(test)
     assert overall["empirical_coverage"] == pytest.approx(np.mean(covered), abs=1e-5)
     assert overall["mean_interval_width_g"] == pytest.approx(np.mean(widths), abs=0.00051)
+
+
+def test_waste_prediction_rejects_removal_exceeding_pre_cut(client: TestClient) -> None:
+    headers = auth_headers(make_hs256_token(sub=USER_A_ID))
+    resp = client.post(
+        "/api/v1/predictions/waste",
+        headers=headers,
+        json={**CUT, "pre_cut_length_cm": 10.0, "length_removed_cm": 12.0},
+    )
+    assert resp.status_code == 422
+    assert "length_removed_cm cannot exceed pre_cut_length_cm" in resp.text
