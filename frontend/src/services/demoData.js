@@ -218,6 +218,18 @@ function computeGrowthRate(measurements) {
   };
 }
 
+function assertRange(val, label, min, max, required = true) {
+  if (val === undefined || val === null || val === "") {
+    if (required) throw new Error(`${label} is required.`);
+    return null;
+  }
+  const num = Number(val);
+  if (!Number.isFinite(num) || num < min || num > max) {
+    throw new Error(`${label} must be between ${min} and ${max}.`);
+  }
+  return num;
+}
+
 export function createDemoClient() {
   const state = {
     profile: {
@@ -363,6 +375,10 @@ export function createDemoClient() {
       token: "preview",
     }),
     createScan: async (payload) => {
+      const lengthVal = assertRange(payload.measured_length_cm, "Measured length", 0.5, 150, false);
+      if (payload.detected_hair_color_hex && !/^#[0-9A-Fa-f]{6}$/.test(payload.detected_hair_color_hex)) {
+        throw new Error("detected_hair_color_hex must be a #RRGGBB hex string.");
+      }
       const created = {
         id: payload.id || crypto.randomUUID(),
         user_id: state.profile.id,
@@ -373,7 +389,7 @@ export function createDemoClient() {
         detected_hair_color_hex: payload.detected_hair_color_hex || null,
         concern_scores_json: payload.concern_scores_json || {},
         calibration_method: payload.calibration_method || "tape_measure",
-        measured_length_cm: payload.measured_length_cm ?? null,
+        measured_length_cm: lengthVal,
         created_at: new Date().toISOString(),
       };
       state.scans = [created, ...state.scans];
@@ -381,16 +397,20 @@ export function createDemoClient() {
     },
     listScans: async () => [...state.scans],
     createMeasurement: async (payload) => {
+      const lenCm = assertRange(payload.length_cm, "Length (cm)", 0.5, 150, true);
+      const trimCm = assertRange(payload.trim_removed_cm ?? 0, "Trim removed (cm)", 0, 120, false) ?? 0;
+      const notes = String(payload.condition_notes ?? "").trim();
+      if (!notes) throw new Error("Condition notes are required.");
       const created = {
         id: crypto.randomUUID(),
         user_id: state.profile.id,
         scan_id: payload.scan_id || null,
         visit_date: payload.visit_date,
-        length_cm: Number(payload.length_cm),
-        length_inches: Number((Number(payload.length_cm) / 2.54).toFixed(2)),
+        length_cm: lenCm,
+        length_inches: Number((lenCm / 2.54).toFixed(2)),
         calibration_method: payload.calibration_method,
-        condition_notes: payload.condition_notes || "healthy",
-        trim_removed_cm: Number(payload.trim_removed_cm || 0),
+        condition_notes: notes,
+        trim_removed_cm: trimCm,
         created_at: new Date().toISOString(),
       };
       state.measurements = [...state.measurements, created].sort((a, b) =>
@@ -400,14 +420,20 @@ export function createDemoClient() {
     },
     listMeasurements: async () => [...state.measurements],
     createVisit: async (payload) => {
+      const preLen = assertRange(payload.pre_cut_length_cm, "Pre-cut length (cm)", 1, 150, true);
+      const remLen = assertRange(payload.length_removed_cm, "Length removed (cm)", 0.2, 120, true);
+      if (remLen > preLen) {
+        throw new Error("length_removed_cm cannot exceed pre_cut_length_cm.");
+      }
+      const actualG = assertRange(payload.actual_weight_g, "Actual weight (g)", 0, 2000, false);
       const est = estimateWasteLocal(
         {
           sex: state.profile.sex || "female",
-          pre_cut_length_cm: payload.pre_cut_length_cm,
+          pre_cut_length_cm: preLen,
           hair_density_level: payload.hair_density_level,
           hair_texture: payload.hair_texture,
           cut_type: payload.chosen_cut_type,
-          length_removed_cm: payload.length_removed_cm,
+          length_removed_cm: remLen,
           wet_or_dry: payload.wet_or_dry || "dry",
         },
         state.visits
@@ -417,14 +443,14 @@ export function createDemoClient() {
         user_id: state.profile.id,
         scan_id: payload.scan_id || null,
         is_synthetic: Boolean(payload.is_synthetic),
-        pre_cut_length_cm: Number(payload.pre_cut_length_cm),
+        pre_cut_length_cm: preLen,
         hair_density_level: payload.hair_density_level,
         hair_texture: payload.hair_texture,
         chosen_cut_type: payload.chosen_cut_type,
-        length_removed_cm: Number(payload.length_removed_cm),
+        length_removed_cm: remLen,
         wet_or_dry: payload.wet_or_dry || "dry",
         predicted_weight_g: payload.predicted_weight_g ?? est.predicted_weight_g,
-        actual_weight_g: payload.actual_weight_g ?? null,
+        actual_weight_g: actualG,
         visit_date: payload.visit_date || new Date().toISOString(),
         notes: payload.notes || null,
       };
@@ -433,11 +459,12 @@ export function createDemoClient() {
     },
     listVisits: async () => [...state.visits],
     updateVisitActualWeight: async (visitId, payload) => {
+      const actualG = assertRange(payload.actual_weight_g, "Actual weight (g)", 0, 2000, true);
       state.visits = state.visits.map((v) =>
         v.id === visitId
           ? {
               ...v,
-              actual_weight_g: Number(payload.actual_weight_g),
+              actual_weight_g: actualG,
               notes: payload.notes ?? v.notes,
             }
           : v
@@ -548,7 +575,14 @@ export function createDemoClient() {
         plan_saved: Boolean(payload.save_plan),
       };
     },
-    predictWaste: async (payload) => estimateWasteLocal(payload, state.visits),
+    predictWaste: async (payload) => {
+      const preLen = assertRange(payload.pre_cut_length_cm, "Pre-cut length (cm)", 1, 150, true);
+      const remLen = assertRange(payload.length_removed_cm, "Length removed (cm)", 0.2, 120, true);
+      if (remLen > preLen) {
+        throw new Error("length_removed_cm cannot exceed pre_cut_length_cm.");
+      }
+      return estimateWasteLocal({ ...payload, pre_cut_length_cm: preLen, length_removed_cm: remLen }, state.visits);
+    },
     rankRecommendations: async (payload) => {
       const sex = payload.sex || state.profile.sex || "female";
       const candidates = CATALOG.filter((t) => t.sex === sex);

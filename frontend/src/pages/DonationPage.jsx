@@ -3,6 +3,13 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, Ruler } from "lucide-react";
 import { formatGrowthMode } from "../utils/formatters";
 import {
+  focusFirstInvalidField,
+  hasErrors,
+  validateDateIso,
+  validateNonEmptyText,
+  validateNumberRange,
+} from "../utils/validators";
+import {
   useSectionFocus,
   Button,
   Divider,
@@ -31,6 +38,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
   const [trimRemovedCm, setTrimRemovedCm] = useState("0");
   const [savingMeas, setSavingMeas] = useState(false);
   const [measError, setMeasError] = useState(null);
+  const [measFieldErrors, setMeasFieldErrors] = useState({});
 
   // Donation assessment form state
   const [mode, setMode] = useState("donation");
@@ -43,6 +51,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
   const [savePlan, setSavePlan] = useState(true);
   const [assessing, setAssessing] = useState(false);
   const [assessError, setAssessError] = useState(null);
+  const [assessFieldErrors, setAssessFieldErrors] = useState({});
   const [assessment, setAssessment] = useState(null);
 
   useEffect(() => {
@@ -76,6 +85,28 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
 
   async function handleAddMeasurement(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
+    const errors = {
+      visit_date: validateDateIso(visitDate, "Measurement date"),
+      length_cm: validateNumberRange(lengthCm, { label: "Dry length (cm)", min: 0.5, max: 150 }),
+      trim_removed_cm: validateNumberRange(trimRemovedCm, {
+        label: "Trim removed (cm)",
+        min: 0,
+        max: 120,
+        required: false,
+      }),
+      condition_notes: validateNonEmptyText(condNotes, {
+        label: "Observed condition notes",
+        minLength: 1,
+        maxLength: 255,
+      }),
+    };
+    setMeasFieldErrors(errors);
+    if (hasErrors(errors)) {
+      focusFirstInvalidField(formEl, errors);
+      return;
+    }
+
     setSavingMeas(true);
     setMeasError(null);
     try {
@@ -83,7 +114,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
         visit_date: visitDate,
         length_cm: Number(lengthCm),
         calibration_method: calibMethod,
-        condition_notes: condNotes.trim() || "healthy",
+        condition_notes: condNotes.trim(),
         trim_removed_cm: Number(trimRemovedCm || 0),
       });
       const updated = [...measurements, saved].sort((a, b) =>
@@ -103,6 +134,40 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
 
   async function handleAssess(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
+    const errors = {
+      target_length_inches:
+        mode === "donation" && organization === "custom"
+          ? validateNumberRange(customInches, {
+              label: "Custom target (inches)",
+              min: 4,
+              max: 36,
+            })
+          : null,
+      assess_length_cm: validateNumberRange(assessLengthCm, {
+        label: "Length to evaluate (cm)",
+        min: 0.5,
+        max: 150,
+        required: false,
+      }),
+      planned_trim_cm_per_quarter: validateNumberRange(plannedTrimQuarter, {
+        label: "Quarterly trim (cm)",
+        min: 0,
+        max: 30,
+        required: false,
+      }),
+      assess_condition_notes: validateNonEmptyText(assessCondition, {
+        label: "Hair condition summary",
+        minLength: 1,
+        maxLength: 255,
+      }),
+    };
+    setAssessFieldErrors(errors);
+    if (hasErrors(errors)) {
+      focusFirstInvalidField(formEl, errors);
+      return;
+    }
+
     setAssessing(true);
     setAssessError(null);
     try {
@@ -112,7 +177,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
         target_length_inches:
           mode === "donation" && organization === "custom" ? Number(customInches) : null,
         current_length_cm: assessLengthCm ? Number(assessLengthCm) : null,
-        condition_notes: assessCondition.trim() || "healthy",
+        condition_notes: assessCondition.trim(),
         planned_trim_cm_per_quarter: Number(plannedTrimQuarter || 0),
         consent_acknowledged: consentAck,
         save_plan: savePlan,
@@ -211,7 +276,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
 
           <Divider />
 
-          <form className="form-stack" onSubmit={handleAddMeasurement}>
+          <form className="form-stack" noValidate onSubmit={handleAddMeasurement}>
             <h3 id="measurement-heading" tabIndex={-1} className="text-lg">Log new measurement</h3>
             {measError ? <StatusBanner tone="error">{measError}</StatusBanner> : null}
 
@@ -220,8 +285,12 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
                 name="visit_date"
                 type="date"
                 label="Measurement date"
+                error={measFieldErrors.visit_date}
                 value={visitDate}
-                onChange={(e) => setVisitDate(e.target.value)}
+                onChange={(e) => {
+                  setVisitDate(e.target.value);
+                  if (measFieldErrors.visit_date) setMeasFieldErrors((p) => ({ ...p, visit_date: null }));
+                }}
                 required
               />
               <TextInput
@@ -232,9 +301,13 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
                 max="150"
                 inputMode="decimal"
                 label="Dry length (cm)"
-                hint={lengthCm ? `= ${(Number(lengthCm) / 2.54).toFixed(2)} inches` : undefined}
+                hint={lengthCm && !measFieldErrors.length_cm ? `= ${(Number(lengthCm) / 2.54).toFixed(2)} inches` : undefined}
+                error={measFieldErrors.length_cm}
                 value={lengthCm}
-                onChange={(e) => setLengthCm(e.target.value)}
+                onChange={(e) => {
+                  setLengthCm(e.target.value);
+                  if (measFieldErrors.length_cm) setMeasFieldErrors((p) => ({ ...p, length_cm: null }));
+                }}
                 required
               />
             </div>
@@ -249,8 +322,12 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
                 inputMode="decimal"
                 label="Trim removed (cm)"
                 hint="Since previous check"
+                error={measFieldErrors.trim_removed_cm}
                 value={trimRemovedCm}
-                onChange={(e) => setTrimRemovedCm(e.target.value)}
+                onChange={(e) => {
+                  setTrimRemovedCm(e.target.value);
+                  if (measFieldErrors.trim_removed_cm) setMeasFieldErrors((p) => ({ ...p, trim_removed_cm: null }));
+                }}
               />
               <SelectInput
                 name="calibration_method"
@@ -268,8 +345,12 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
             <TextInput
               name="condition_notes"
               label="Observed condition notes"
+              error={measFieldErrors.condition_notes}
               value={condNotes}
-              onChange={(e) => setCondNotes(e.target.value)}
+              onChange={(e) => {
+                setCondNotes(e.target.value);
+                if (measFieldErrors.condition_notes) setMeasFieldErrors((p) => ({ ...p, condition_notes: null }));
+              }}
               maxLength={255}
               required
             />
@@ -288,7 +369,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
 
           {assessError ? <StatusBanner tone="error">{assessError}</StatusBanner> : null}
 
-          <form className="form-stack" onSubmit={handleAssess}>
+          <form className="form-stack" noValidate onSubmit={handleAssess}>
             <RadioGroup
               legend="Goal option"
               name="donation_mode"
@@ -323,8 +404,14 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
                     min="4"
                     max="36"
                     label="Custom target (inches)"
+                    error={assessFieldErrors.target_length_inches}
                     value={customInches}
-                    onChange={(e) => setCustomInches(e.target.value)}
+                    onChange={(e) => {
+                      setCustomInches(e.target.value);
+                      if (assessFieldErrors.target_length_inches) {
+                        setAssessFieldErrors((p) => ({ ...p, target_length_inches: null }));
+                      }
+                    }}
                     required
                   />
                 ) : null}
@@ -341,8 +428,14 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
                 inputMode="decimal"
                 label="Length to evaluate (cm)"
                 hint="Defaults to your latest measurement"
+                error={assessFieldErrors.assess_length_cm}
                 value={assessLengthCm}
-                onChange={(e) => setAssessLengthCm(e.target.value)}
+                onChange={(e) => {
+                  setAssessLengthCm(e.target.value);
+                  if (assessFieldErrors.assess_length_cm) {
+                    setAssessFieldErrors((p) => ({ ...p, assess_length_cm: null }));
+                  }
+                }}
               />
               <TextInput
                 name="planned_trim_cm_per_quarter"
@@ -353,8 +446,14 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
                 inputMode="decimal"
                 label="Quarterly trim (cm)"
                 hint="Planned maintenance trim"
+                error={assessFieldErrors.planned_trim_cm_per_quarter}
                 value={plannedTrimQuarter}
-                onChange={(e) => setPlannedTrimQuarter(e.target.value)}
+                onChange={(e) => {
+                  setPlannedTrimQuarter(e.target.value);
+                  if (assessFieldErrors.planned_trim_cm_per_quarter) {
+                    setAssessFieldErrors((p) => ({ ...p, planned_trim_cm_per_quarter: null }));
+                  }
+                }}
               />
             </div>
 
@@ -362,8 +461,14 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
               name="assess_condition_notes"
               label="Hair condition summary"
               hint="E.g. healthy, minor split ends, bleached, severe split ends"
+              error={assessFieldErrors.assess_condition_notes}
               value={assessCondition}
-              onChange={(e) => setAssessCondition(e.target.value)}
+              onChange={(e) => {
+                setAssessCondition(e.target.value);
+                if (assessFieldErrors.assess_condition_notes) {
+                  setAssessFieldErrors((p) => ({ ...p, assess_condition_notes: null }));
+                }
+              }}
               required
             />
 

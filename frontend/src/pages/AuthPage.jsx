@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole } from "lucide-react";
 import HiblaLogo from "../components/HiblaLogo";
 import { Button, StatusBanner, TextInput } from "../components/ui";
+import { validateEmail } from "../utils/validators";
 
 export default function AuthPage({
   supabaseConfigured,
@@ -21,15 +22,9 @@ export default function AuthPage({
   const passwordInputRef = useRef(null);
 
   function validateInputs() {
-    const trimmedEmail = email.trim();
-    let firstInvalid = null;
-
-    if (!trimmedEmail || !trimmedEmail.includes("@")) {
-      setEmailError("Enter a valid email address.");
-      firstInvalid = emailInputRef.current;
-    } else {
-      setEmailError(null);
-    }
+    const emailErr = validateEmail(email);
+    setEmailError(emailErr);
+    let firstInvalid = emailErr ? emailInputRef.current : null;
 
     if (!password || password.length < 8) {
       setPasswordError("Password must contain at least 8 characters.");

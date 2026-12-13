@@ -8,6 +8,12 @@ import { classifyHairConcerns } from "../services/visionOnnx";
 import { DEFAULT_HAIR_HEX } from "../styles/theme";
 import { formatCalibration, formatTexture } from "../utils/formatters";
 import {
+  focusFirstInvalidField,
+  hasErrors,
+  validateHexColor,
+  validateNumberRange,
+} from "../utils/validators";
+import {
   Button,
   EmptyState,
   ListRowSkeleton,
@@ -90,6 +96,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
 
   const [scans, setScans] = useState([]);
   const [loadingScans, setLoadingScans] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState({});
   const colorInputRef = useRef(null);
 
   useEffect(() => {
@@ -206,6 +213,21 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
 
   async function handleSaveScan(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
+    const errors = {
+      measured_length_cm: validateNumberRange(measuredLengthCm, {
+        label: "Measured dry length (cm)",
+        min: 0.5,
+        max: 150,
+      }),
+      detected_hair_color_hex: validateHexColor(hairColorHex),
+    };
+    setFieldErrors(errors);
+    if (hasErrors(errors)) {
+      focusFirstInvalidField(formEl, errors);
+      return;
+    }
+
     const attachedEntries = Object.entries(files);
     if (attachedEntries.length === 0 && !api.isDemo) {
       setSaveBanner({
@@ -454,7 +476,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
           </StatusBanner>
         ) : null}
 
-        <form className="form-stack" onSubmit={handleSaveScan}>
+        <form className="form-stack" noValidate onSubmit={handleSaveScan}>
           <div className="form-grid form-grid-3">
             <TextInput
               name="measured_length_cm"
@@ -465,15 +487,19 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
               inputMode="decimal"
               label="Measured dry length (cm)"
               hint={
-                measuredLengthCm
+                measuredLengthCm && !fieldErrors.measured_length_cm
                   ? `Approx. ${(Number(measuredLengthCm) / 2.54).toFixed(2)} in`
-                  : "Enter ruler-calibrated length"
+                  : "Enter ruler-calibrated length (0.5–150 cm)"
               }
+              error={fieldErrors.measured_length_cm}
               value={measuredLengthCm}
               onChange={(e) => {
                 setManualLength(e.target.value);
                 setManualMethod(calibrationMethod);
                 setPoints([]);
+                if (fieldErrors.measured_length_cm) {
+                  setFieldErrors((prev) => ({ ...prev, measured_length_cm: null }));
+                }
               }}
               required
             />

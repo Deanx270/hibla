@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, Scissors } from "lucide-react";
 import HaircutViewer3D from "../viewer/HaircutViewer3D";
 import { DEFAULT_HAIR_HEX } from "../styles/theme";
 import { formatConcern, formatCutType } from "../utils/formatters";
+import { validateNumberRange } from "../utils/validators";
 import {
   Button,
   EmptyState,
@@ -60,6 +61,7 @@ export default function StylesPage({
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [lengthError, setLengthError] = useState(null);
 
   useEffect(() => {
     if (profile?.sex) {
@@ -86,12 +88,23 @@ export default function StylesPage({
   }, [latestScan]);
 
   async function runRanking(overrides = {}) {
+    const rawLen = overrides.currentLengthCm ?? currentLengthCm;
+    const lenErr = validateNumberRange(rawLen, {
+      label: "Current length (cm)",
+      min: 2,
+      max: 150,
+    });
+    setLengthError(lenErr);
+    if (lenErr) {
+      return false;
+    }
+
     setLoading(true);
     setError(null);
     try {
       const payload = {
         sex: overrides.sex ?? sex,
-        current_length_cm: Number(overrides.currentLengthCm ?? currentLengthCm) || 30,
+        current_length_cm: Number(rawLen),
         hair_texture: overrides.hairTexture ?? hairTexture,
         hair_density_level: overrides.hairDensity ?? hairDensity,
         face_shape: overrides.faceShape ?? faceShape,
@@ -118,9 +131,13 @@ export default function StylesPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    runRanking();
+    const formEl = e.currentTarget;
+    const ok = await runRanking();
+    if (!ok) {
+      formEl.querySelector('[name="current_length_cm"]')?.focus();
+    }
   }
 
   const activeItem =
@@ -148,7 +165,7 @@ export default function StylesPage({
           </span>
         </div>
 
-        <form className="form-stack" onSubmit={handleSubmit}>
+        <form className="form-stack" noValidate onSubmit={handleSubmit}>
           <div className="form-grid form-grid-2">
             <RadioGroup
               legend="Baseline category"
@@ -169,8 +186,12 @@ export default function StylesPage({
               max="150"
               inputMode="decimal"
               label="Current length (cm)"
+              error={lengthError}
               value={currentLengthCm}
-              onChange={(e) => setCurrentLengthCm(e.target.value)}
+              onChange={(e) => {
+                setCurrentLengthCm(e.target.value);
+                if (lengthError) setLengthError(null);
+              }}
               required
             />
 

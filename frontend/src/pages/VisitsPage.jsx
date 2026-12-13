@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Scale, ChevronDown, ChevronUp } from "lucide-react";
 import { formatCutType, formatWeighingState } from "../utils/formatters";
 import {
+  focusFirstInvalidField,
+  hasErrors,
+  validateHaircutRemoval,
+  validateNumberRange,
+} from "../utils/validators";
+import {
   useSectionFocus,
   Button,
   EmptyState,
@@ -41,6 +47,7 @@ export default function VisitsPage({
   useSectionFocus(section, loadingVisits);
   const [weightDrafts, setWeightDrafts] = useState({});
   const [updatingId, setUpdatingId] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   useEffect(() => {
     if (prefillVisit) {
@@ -94,9 +101,44 @@ export default function VisitsPage({
   const visible = !!estimate && expanded;
   const ToggleIcon = visible ? ChevronUp : ChevronDown;
 
+  function validateVisitFields(includeActualWeight = false) {
+    const errors = {
+      pre_cut_length_cm: validateNumberRange(preCutLengthCm, {
+        label: "Pre-cut hair length (cm)",
+        min: 1,
+        max: 150,
+      }),
+      length_removed_cm:
+        validateNumberRange(lengthRemovedCm, {
+          label: "Planned length removed (cm)",
+          min: 0.2,
+          max: 120,
+        }) || validateHaircutRemoval(preCutLengthCm, lengthRemovedCm),
+      actual_weight_g: includeActualWeight
+        ? validateNumberRange(actualWeightG, {
+            label: "Actual clippings (g)",
+            min: 0,
+            max: 2000,
+            required: false,
+          })
+        : null,
+    };
+    setFieldErrors(errors);
+    return errors;
+  }
+
   async function handleEstimate() {
     if (estimate) {
       setExpanded(!expanded);
+      return;
+    }
+    const errors = validateVisitFields(false);
+    if (hasErrors(errors)) {
+      const formEl = document
+        .querySelector("#waste-form-heading")
+        ?.closest("section")
+        ?.querySelector("form");
+      focusFirstInvalidField(formEl, errors);
       return;
     }
     setEstimating(true);
@@ -114,6 +156,12 @@ export default function VisitsPage({
 
   async function handleCreateVisit(e) {
     e.preventDefault();
+    const formEl = e.currentTarget;
+    const errors = validateVisitFields(true);
+    if (hasErrors(errors)) {
+      focusFirstInvalidField(formEl, errors);
+      return;
+    }
     setSavingVisit(true);
     setBanner(null);
     try {
@@ -128,6 +176,7 @@ export default function VisitsPage({
       setVisits((prev) => [saved, ...prev]);
       setActualWeightG("");
       setNotes("");
+      setFieldErrors({});
       if (onClearPrefill) onClearPrefill();
       if (onNotify) {
         onNotify(`Visit logged (predicted clipping mass: ${saved.predicted_weight_g} g).`);
@@ -141,7 +190,16 @@ export default function VisitsPage({
 
   async function handleRecordActualWeight(visitId) {
     const rawVal = weightDrafts[visitId];
-    if (rawVal === undefined || rawVal === "") return;
+    const weightError = validateNumberRange(rawVal, {
+      label: "Actual dry weight (g)",
+      min: 0,
+      max: 2000,
+    });
+    if (weightError) {
+      setBanner({ tone: "error", text: weightError });
+      document.getElementById(`weight-input-${visitId}`)?.focus();
+      return;
+    }
     setUpdatingId(visitId);
     setBanner(null);
     try {
@@ -181,7 +239,7 @@ export default function VisitsPage({
           ) : null}
         </div>
 
-        <form className="form-stack" onSubmit={handleCreateVisit}>
+        <form className="form-stack" noValidate onSubmit={handleCreateVisit}>
           <div className="form-grid form-grid-3">
             <TextInput
               name="pre_cut_length_cm"
@@ -191,8 +249,18 @@ export default function VisitsPage({
               max="150"
               inputMode="decimal"
               label="Pre-cut hair length (cm)"
+              error={fieldErrors.pre_cut_length_cm}
               value={preCutLengthCm}
-              onChange={(e) => setPreCutLengthCm(e.target.value)}
+              onChange={(e) => {
+                setPreCutLengthCm(e.target.value);
+                if (fieldErrors.pre_cut_length_cm || fieldErrors.length_removed_cm) {
+                  setFieldErrors((p) => ({
+                    ...p,
+                    pre_cut_length_cm: null,
+                    length_removed_cm: null,
+                  }));
+                }
+              }}
               required
             />
             <TextInput
@@ -203,8 +271,14 @@ export default function VisitsPage({
               max="120"
               inputMode="decimal"
               label="Planned length removed (cm)"
+              error={fieldErrors.length_removed_cm}
               value={lengthRemovedCm}
-              onChange={(e) => setLengthRemovedCm(e.target.value)}
+              onChange={(e) => {
+                setLengthRemovedCm(e.target.value);
+                if (fieldErrors.length_removed_cm) {
+                  setFieldErrors((p) => ({ ...p, length_removed_cm: null }));
+                }
+              }}
               required
             />
             <SelectInput
@@ -265,11 +339,18 @@ export default function VisitsPage({
               type="number"
               step="0.1"
               min="0"
+              max="2000"
               inputMode="decimal"
               label="Actual clippings (g, optional)"
               hint="Leave blank pre-cut and record after weighing dry hair."
+              error={fieldErrors.actual_weight_g}
               value={actualWeightG}
-              onChange={(e) => setActualWeightG(e.target.value)}
+              onChange={(e) => {
+                setActualWeightG(e.target.value);
+                if (fieldErrors.actual_weight_g) {
+                  setFieldErrors((p) => ({ ...p, actual_weight_g: null }));
+                }
+              }}
             />
             <TextInput
               name="notes"

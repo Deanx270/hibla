@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import HiblaLogo from "./HiblaLogo";
 import { Button, Divider, ModalDialog, SelectInput, StatusBanner, TextInput, Toast } from "./ui";
+import { validateProfileCode } from "../utils/validators";
 
 export const NAV_ITEMS = [
   { id: "overview", label: "Overview", mobileLabel: "Overview", icon: LayoutDashboard },
@@ -36,6 +37,7 @@ export default function AppShell({
   const [sexDraft, setSexDraft] = useState("female");
   const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState(null);
+  const [codeError, setCodeError] = useState(null);
   const [healthText, setHealthText] = useState(null);
 
   useEffect(() => {
@@ -46,12 +48,19 @@ export default function AppShell({
     setCodeDraft(profile?.anonymized_code || "");
     setSexDraft(profile?.sex || "female");
     setProfileMsg(null);
+    setCodeError(null);
     setHealthText(null);
     setProfileOpen(true);
   }
 
   async function handleSaveProfile(e) {
     e.preventDefault();
+    const errText = validateProfileCode(codeDraft);
+    setCodeError(errText);
+    if (errText) {
+      e.currentTarget.querySelector('[name="anonymized_code"]')?.focus();
+      return;
+    }
     setSaving(true);
     setProfileMsg(null);
     try {
@@ -202,7 +211,7 @@ export default function AppShell({
         onClose={() => setProfileOpen(false)}
         title="Subject profile & connection"
       >
-        <form className="form-stack" onSubmit={handleSaveProfile}>
+        <form className="form-stack" noValidate onSubmit={handleSaveProfile}>
           {profileMsg ? (
             <StatusBanner tone={profileMsg.tone}>{profileMsg.text}</StatusBanner>
           ) : null}
@@ -211,8 +220,12 @@ export default function AppShell({
             name="anonymized_code"
             label="Anonymized subject code"
             hint="Use a neutral identifier (for example subject_f01 or subject_m01) instead of personal names."
+            error={codeError}
             value={codeDraft}
-            onChange={(e) => setCodeDraft(e.target.value)}
+            onChange={(e) => {
+              setCodeDraft(e.target.value);
+              if (codeError) setCodeError(null);
+            }}
             minLength={2}
             maxLength={64}
             autoCorrect="off"
