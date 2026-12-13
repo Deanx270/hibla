@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Scissors } from "lucide-react";
+import { Scissors } from "lucide-react";
 import HaircutViewer3D from "../viewer/HaircutViewer3D";
 import { DEFAULT_HAIR_HEX } from "../styles/theme";
 import { formatConcern, formatCutType } from "../utils/formatters";
@@ -231,12 +231,7 @@ export default function StylesPage({
               aria-controls="fine-tune-fields"
               onClick={() => setShowProfileDetails((prev) => !prev)}
             >
-              {showProfileDetails ? (
-                <ChevronUp size={16} aria-hidden="true" />
-              ) : (
-                <ChevronDown size={16} aria-hidden="true" />
-              )}
-              <span>Fine-tune hair profile &amp; upkeep</span>
+              {showProfileDetails ? "Hide hair profile & upkeep" : "Fine-tune hair profile & upkeep"}
             </button>
 
             <Button type="submit" loading={loading}>
@@ -401,14 +396,7 @@ export default function StylesPage({
                           }
                         }}
                       >
-                        {isSelected ? (
-                          <>
-                            <Check size={15} aria-hidden="true" />
-                            <span>View selected style</span>
-                          </>
-                        ) : (
-                          <span>Preview in 3D</span>
-                        )}
+                        {isSelected ? "View selected style" : "Preview in 3D"}
                       </Button>
 
                       <Button

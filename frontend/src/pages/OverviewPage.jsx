@@ -1,6 +1,5 @@
 import GrowthChartSvg from "../components/GrowthChartSvg";
 import { useEffect, useState } from "react";
-import { ArrowRight, HeartHandshake, Scale, Scissors } from "lucide-react";
 import {
   Button,
   MetricStrip,
@@ -79,16 +78,16 @@ export default function OverviewPage({ api, profile, onNavigate }) {
   const pending = summary ? summary.real_visit_count - summary.weighed_visit_count : 0;
   const workflowSteps = [
     {
-      tab: "visits", icon: Scale, section: pending ? "visits-history-heading" : null,
+      tab: "visits", section: pending ? "visits-history-heading" : null,
       title: pending ? "Record dry weight" : "Log a haircut",
       detail: pending ? `${pending} visit${pending === 1 ? "" : "s"} awaiting weight` : "Estimate and weigh clippings",
     },
     {
-      tab: "styles", icon: Scissors, title: "Preview styles in 3D",
+      tab: "styles", title: "Preview styles in 3D",
       detail: summary?.scan_count ? "Use your latest scan" : "Choose your hair profile",
     },
     {
-      tab: "donation", icon: HeartHandshake, section: "assess-heading",
+      tab: "donation", section: "assess-heading",
       title: summary?.donation_organization ? "Review donation plan" : "Set a donation goal",
       detail: summary?.donation_organization ? formatOrganization(summary.donation_organization) : "Choose a program and target length",
     },
@@ -139,14 +138,12 @@ export default function OverviewPage({ api, profile, onNavigate }) {
         <section aria-labelledby="workflow-heading">
           <h2 id="workflow-heading" className="section-heading">Next steps</h2>
           <div className="quick-actions">
-            {workflowSteps.map(({ tab, icon: Icon, title, detail, section }) => (
+            {workflowSteps.map(({ tab, title, detail, section }) => (
               <button key={tab} onClick={() => onNavigate(tab, section)}>
-                <Icon size={20} aria-hidden="true" />
                 <span>
                   <strong>{title}</strong>
                   <span className="text-sm text-secondary">{detail}</span>
                 </span>
-                <ArrowRight size={18} aria-hidden="true" />
               </button>
             ))}
           </div>

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, Mail, LockKeyhole } from "lucide-react";
 import HiblaLogo from "../components/HiblaLogo";
 import { Button, StatusBanner, TextInput } from "../components/ui";
 import { validateEmail } from "../utils/validators";
@@ -169,7 +169,7 @@ export default function AuthPage({
             </div>
 
             <Button type="submit" fullWidth loading={loading}>
-              {mode === "signin" ? "Sign in" : "Create account"} <ArrowRight size={18} aria-hidden="true" />
+              {mode === "signin" ? "Sign in" : "Create account"}
             </Button>
           </form>
 

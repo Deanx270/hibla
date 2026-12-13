@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Scale, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle2, Scale } from "lucide-react";
 import { formatCutType, formatWeighingState } from "../utils/formatters";
 import {
   focusFirstInvalidField,
@@ -99,7 +99,6 @@ export default function VisitsPage({
     ? prediction.result
     : null;
   const visible = !!estimate && expanded;
-  const ToggleIcon = visible ? ChevronUp : ChevronDown;
 
   function validateVisitFields(includeActualWeight = false) {
     const errors = {
@@ -375,7 +374,6 @@ export default function VisitsPage({
                 </span>
                 {estimate && (
                   <span>
-                    <ToggleIcon size={17} aria-hidden="true" />
                     {visible ? "Hide estimate" : "Show estimate"}
                   </span>
                 )}

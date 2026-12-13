@@ -38,26 +38,44 @@ const SCAN_SLOTS = [
 
 function AngleGuide({ angle }) {
   const profile = angle === "left" || angle === "right";
+  const hair = "var(--color-primary-tint)";
+  const paper = "var(--color-surface)";
   return (
-    <svg className="angle-guide" viewBox="0 0 80 80" aria-hidden="true"
-      fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="40" cy="40" r="39" fill="var(--color-primary-tint)" stroke="none" />
-      <g transform={angle === "right" ? "translate(80 0) scale(-1 1)" : undefined}>
-        {angle === "closeup_ends" ? (
-          <path d="M25 16Q36 42 19 56M32 14Q44 44 27 61M40 12Q50 42 38 60L32 65M38 60L40 68M48 16Q58 42 48 63M56 21Q62 39 57 54" />
-        ) : profile ? (
-          <path d="M25 30C25 9 58 8 59 33L63 61H41C47 50 44 38 39 33Q32 30 30 23L25 30V35L20 43L25 44Q25 54 32 52L36 51M32 52L33 58L23 63M43 24Q55 29 54 53M29 35H31" />
-        ) : (
-          <>
-            <path d="M19 58Q22 52 22 32C22 7 58 7 58 32Q58 52 61 58L49 62M31 62L19 58" />
-            {angle === "front" ? (
-              <path d="M27 33Q38 30 39 22Q43 30 53 33C53 59 27 59 27 33ZM32 36H35M45 36H48M37 45Q40 47 43 45M34 51L33 57L26 60M46 51L47 57L54 60" />
-            ) : (
-              <path d="M31 62Q40 65 49 62M33 23Q28 29 29 55M40 25V57M47 23Q52 29 51 55" />
-            )}
-          </>
-        )}
-      </g>
+    <svg className="angle-guide" viewBox="0 0 100 100" aria-hidden="true"
+      fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="50" cy="50" r="49" fill="var(--color-surface-stage)" stroke="none" />
+      {profile ? (
+        <g transform={angle === "right" ? "translate(100 0) scale(-1 1)" : undefined}>
+          <path fill={paper} d="M34 34C30 40 33 42 30 47L26 53Q25 55 31 56C30 59 33 59 32 62Q32 68 40 66L44 65C45 76 31 73 25 82M44 65Q48 64 51 60M61 61Q60 73 76 79" />
+          <path fill={hair} d="M31 40C28 27 39 16 52 17C69 18 75 31 73 49C72 60 75 68 78 72Q63 77 54 69C51 63 58 54 52 47C45 43 43 36 42 31Q39 38 31 40Z" />
+          <path d="M37 46q2 1 4 0M31 59h4M50 49c3-8 10-3 6 3q-2 4-5 4M48 25c2 10 17 12 16 29q-1 10 4 14M58 25q11 7 11 22" />
+        </g>
+      ) : angle === "closeup_ends" ? (
+        <g>
+          <path d="M28 22C40 48 17 53 25 73M37 19C49 48 25 58 36 79M47 22C59 48 39 54 45 69L41 79M45 69L51 76M57 20C72 49 50 59 62 81M67 24Q83 47 71 70" />
+          <path d="M28 41L22 49M62 60L68 67" />
+        </g>
+      ) : (
+        <g>
+          <path fill={paper} d="M17 81Q20 75 36 72L43 64H57L64 72Q80 75 83 81" />
+          <path fill={hair} d="M23 71C30 58 22 39 31 26C40 12 60 12 69 26C78 39 70 58 77 71Q50 82 23 71Z" />
+          {angle === "front" ? (
+            <>
+              <path fill={paper} d="M43 58Q44 69 38 73Q50 83 62 73Q56 69 57 58M33 40Q47 36 50 26Q53 36 67 40C66 69 34 69 33 40Z" />
+              <path d="M39 44q2 2 5 0M56 44q3 2 5 0M47 54q3 2 6 0M32 51q0 10-2 14M68 51q0 10 2 14" />
+            </>
+          ) : (
+            <>
+              <path d="M46 23C31 30 39 55 32 68M49 31C43 42 49 52 42 68M55 23C70 32 61 51 68 68M55 33Q60 48 57 68M51 48V70" />
+              <rect x="21" y="66" width="58" height="16" rx="2" fill={paper} />
+              {Array.from({ length: RULER_CM + 1 }, (_, tick) => (
+                <path key={tick} strokeWidth="1" d={`M${24 + tick * 52 / RULER_CM} 66v${tick % 5 ? 3 : 6}`} />
+              ))}
+              <text x="50" y="80" textAnchor="middle" stroke="none" fill="currentColor" fontSize="10" fontWeight="700">{RULER_CM} cm</text>
+            </>
+          )}
+        </g>
+      )}
     </svg>
   );
 }
@@ -368,7 +386,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
 
                 <div className="row-wrap">
                   <label htmlFor={inputId} className="btn btn-outline btn-sm capture-upload-btn">
-                    <Camera size={15} aria-hidden="true" />
+                    {url && <Camera size={15} aria-hidden="true" />}
                     <span>{url ? "Replace" : "Add photo"}</span>
                   </label>
                   <input

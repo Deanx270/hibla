@@ -280,7 +280,7 @@
 .hibla-logo {
   display: inline-flex;
   align-items: center;
-  gap: .06em;
+  gap: .1em;
   color: var(--color-primary);
   font-family: var(--font-wordmark);
   font-size: 2.125rem;
@@ -290,7 +290,7 @@
 }
 
 .hibla-logo svg {
-  transform: translateY(-.13em);
+  transform: translateY(-.12em);
   flex-shrink: 0;
 }
 
@@ -338,13 +338,7 @@
   display: grid;
 }
 
-.estimate-label > span {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2);
-}
+.estimate-label > span { grid-area: 1 / 1; }
 
 .estimate-label > [aria-hidden="true"] {
   visibility: hidden;
@@ -1288,6 +1282,12 @@ input[type="color"].color-picker-input--standalone {
 }
 
 /* Scan Capture Slots */
+.angle-guide {
+  margin: auto;
+  color: var(--color-primary);
+  inline-size: min(100%, 6.5rem);
+}
+
 .capture-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1335,22 +1335,17 @@ input[type="color"].color-picker-input--standalone {
   min-inline-size: var(--target-size);
 }
 
-.capture-slot .btn svg { flex-shrink: 0; }
+.capture-upload-btn svg { display: none; }
 .capture-slot .row-wrap { gap: var(--space-1); }
 .capture-slot .btn { padding-inline: var(--space-2); }
 
-@container (max-width: 156px) {
-  .capture-slot--filled .capture-upload-btn svg { display: none; }
-}
-
-@container (max-width: 132px) {
+@container (max-width: 8.25rem) {
   .capture-slot--filled .capture-upload-btn svg { display: block; }
   .capture-slot--filled .capture-upload-btn span {
     position: absolute;
     clip-path: inset(50%);
   }
   .capture-slot--filled .capture-upload-btn { min-inline-size: var(--target-size); }
-  .capture-slot .btn-secondary svg { display: none; }
 }
 
 .photo-ruler canvas {
@@ -1602,10 +1597,7 @@ input[type="color"].color-picker-input--standalone {
 .overview .growth-svg { border: 0; }
 #workflow-heading { line-height: var(--target-size); }
 .quick-actions button {
-  display: flex;
-  align-items: center;
   inline-size: 100%;
-  gap: var(--space-4);
   padding: var(--space-5) var(--space-2);
   text-align: start;
   border: 0;
@@ -1615,8 +1607,6 @@ input[type="color"].color-picker-input--standalone {
 }
 .quick-actions button:hover { background: var(--color-surface-low); }
 .quick-actions strong { display: block; font-weight: 600; }
-.quick-actions svg { flex-shrink: 0; color: var(--color-primary); }
-.quick-actions svg:last-child { margin-inline-start: auto; }
 .benchmark { border-top: 1px solid var(--color-border-hairline); }
 .benchmark summary {
   padding-block: var(--space-4);
@@ -1624,10 +1614,9 @@ input[type="color"].color-picker-input--standalone {
   font-weight: 600;
   cursor: pointer;
 }
-.angle-guide { margin: auto; color: var(--color-primary); inline-size: 78px; }
 .capture-slot:has(input:focus-visible) .capture-upload-btn { outline: 2px solid var(--color-focus-ring); }
 @media (max-width: 719px), (min-width: 840px) and (max-width: 1080px) {
-  .quick-actions button { padding: var(--space-3); gap: var(--space-3); }
+  .quick-actions button { padding: var(--space-3); }
   .capture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .capture-slot:last-child { grid-column: 1 / -1; }
   .capture-slot:last-child img { max-inline-size: 150px; align-self: center; }

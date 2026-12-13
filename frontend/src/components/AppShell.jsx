@@ -5,8 +5,6 @@ import {
   LayoutDashboard,
   Scale,
   Scissors,
-  UserCheck,
-  LogOut,
 } from "lucide-react";
 import HiblaLogo from "./HiblaLogo";
 import { Button, Divider, ModalDialog, SelectInput, StatusBanner, TextInput, Toast } from "./ui";
@@ -104,7 +102,6 @@ export default function AppShell({
           onClick={openProfileModal}
           aria-label="Account and participant profile settings"
         >
-          <UserCheck size={16} aria-hidden="true" />
           <span>{subjectBadge}</span>
         </button>
       </header>
@@ -161,7 +158,6 @@ export default function AppShell({
             className="sidebar-footer-btn"
             onClick={openProfileModal}
           >
-            <UserCheck size={18} aria-hidden="true" />
             <span>Profile &amp; settings</span>
           </Button>
           <Button
@@ -171,7 +167,6 @@ export default function AppShell({
             className="sidebar-footer-btn"
             onClick={onSignOut}
           >
-            <LogOut size={18} aria-hidden="true" />
             <span>{isDemo ? "Exit preview" : "Sign out"}</span>
           </Button>
         </div>
@@ -260,7 +255,6 @@ export default function AppShell({
           <Divider />
 
           <Button type="button" variant="ghost" fullWidth onClick={onSignOut}>
-            <LogOut size={16} aria-hidden="true" />
             <span>{isDemo ? "Exit preview" : "Sign out"}</span>
           </Button>
         </form>
