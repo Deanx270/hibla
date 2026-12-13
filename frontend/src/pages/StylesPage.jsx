@@ -426,6 +426,8 @@ export default function StylesPage({
             templateId={activeItem.template_id}
             hairTexture={hairTexture}
             faceShape={faceShape}
+            currentLengthCm={Number(currentLengthCm)}
+            estimatedRemovalCm={activeItem.estimated_removal_cm}
             templateName={activeItem.name}
             hairColorHex={hairColorHex}
             onHairColorChange={setHairColorHex}

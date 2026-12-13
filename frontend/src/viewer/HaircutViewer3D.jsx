@@ -3,10 +3,11 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { Box, RotateCcw } from "lucide-react";
+import { Box, RotateCcw, Scissors } from "lucide-react";
 import { DEFAULT_HAIR_HEX, VIEWER_TOKENS } from "../styles/theme";
 import { buildBust, contactShadow } from "./studioBust";
 import { buildHair } from "./proceduralHair";
+import { buildRemovalPreview, isHairMesh } from "./removalPreview";
 
 const ANGLES = { reset: -.34, front: 0, left: -Math.PI / 2, right: Math.PI / 2, back: Math.PI };
 const DISTANCE = 4.22;
@@ -165,7 +166,7 @@ function tintHair(root, hex) {
     return;
   }
   root.traverse((node) => {
-    if (!node.isMesh || node.name.toLowerCase().includes("head")) return;
+    if (!isHairMesh(node)) return;
     for (const material of [node.material].flat()) material.color?.set(hex || DEFAULT_HAIR_HEX);
   });
 }
@@ -177,12 +178,18 @@ export default function HaircutViewer3D({
   onHairColorChange,
   hairTexture = "straight",
   faceShape = "Oval",
+  currentLengthCm = 0,
+  estimatedRemovalCm = 0,
 }) {
   const containerRef = useRef(null);
   const studioRef = useRef(null);
   const hairRef = useRef(null);
   const [webglError, setWebglError] = useState(null);
   const [asset, setAsset] = useState(null);
+  const [showRemoval, setShowRemoval] = useState(false);
+  const removal = Number.isFinite(currentLengthCm) && Number.isFinite(estimatedRemovalCm)
+    ? Math.max(0, Math.min(currentLengthCm, estimatedRemovalCm)) : 0;
+  const visibleRemoval = showRemoval ? removal : 0;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -261,6 +268,18 @@ export default function HaircutViewer3D({
     studioRef.current.invalidate();
   }, [current, profile, texture, hairColorHex]);
 
+  useEffect(() => {
+    const studio = studioRef.current;
+    if (!visibleRemoval || !studio || !current || !hairRef.current) return;
+    const preview = buildRemovalPreview(hairRef.current, visibleRemoval);
+    studio.scene.add(preview);
+    studio.invalidate();
+    return () => {
+      disposeObject(preview);
+      studio.invalidate();
+    };
+  }, [current, profile, texture, visibleRemoval]);
+
   function setCameraPreset(name) {
     studioRef.current?.preset(name);
   }
@@ -336,6 +355,23 @@ export default function HaircutViewer3D({
             <RotateCcw size={15} aria-hidden="true" />
           </button>
         </div>
+        {!webglError && removal > 0 && (
+          <div className="row-wrap">
+            <button
+              type="button"
+              className={`btn btn-sm ${showRemoval ? "btn-primary" : "btn-outline"}`}
+              aria-pressed={showRemoval}
+              disabled={!current}
+              onClick={() => setShowRemoval((shown) => !shown)}
+            >
+              <Scissors size={15} aria-hidden="true" />
+              Show length removed
+            </button>
+            <span className="text-xs text-secondary" role="status">
+              ≈{removal} cm off · {Number((currentLengthCm - removal).toFixed(1))} cm left
+            </span>
+          </div>
+        )}
         {!webglError && (
           <p className="text-xs text-muted">
             Drag to rotate. Pinch or scroll to zoom. Reset restores the starting angle and zoom.

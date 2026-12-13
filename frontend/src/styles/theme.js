@@ -8,4 +8,5 @@ export const VIEWER_TOKENS = {
   keyLight: "#FFFCF8",
   rimLight: "#D4F0F5",
   fiberSheen: "#AEA6A0",
+  removedHair: "#237D82",
 };
