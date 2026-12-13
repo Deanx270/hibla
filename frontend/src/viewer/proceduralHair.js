@@ -106,7 +106,7 @@ function hairline(a) {
 
 // Open ribbons share a curved cross section. A thin, tapered margin lets
 // neighboring ribbons overlap without the rounded edges of closed tubes.
-function ribbon(buffer, path, width, relief, value, steps, tipStart, phase) {
+function ribbon(buffer, path, width, relief, value, steps, tipStart, phase, rootWidth = .08) {
   const curve = new THREE.CatmullRomCurve3(path, false, "catmullrom");
   const center = curve.getPoints(steps);
   const normal = new V(), across = new V(), tangent = new V();
@@ -121,7 +121,7 @@ function ribbon(buffer, path, width, relief, value, steps, tipStart, phase) {
     }
     const span = 2 * u - 1;
     const taper = 1 - smoothstep(t, tipStart, 1);
-    const size = (.08 + .92 * smoothstep(t, 0, .23)) * taper;
+    const size = lerp(rootWidth, 1, smoothstep(t, 0, .23)) * taper;
     const point = p.clone().addScaledVector(across, width * size * span)
       .addScaledVector(normal, relief * size * (1 - span * span));
     return [point, phase + u * width * .96, t * .71, value * (1 - .32 * span * span)];
@@ -175,29 +175,32 @@ function cropped(buffer, cut, random, wave, shape) {
 // Guide curves from the central quiff to the temple. Each row follows the
 // direction of growth, sweeping over the ear and turning out at the nape.
 const flowGuides = [
-  [[0,.578,.306],[0,.705,.304],[0,.833,.164],[0,.852,-.083],[0,.78,-.33],
+  [[0,.705,.304],[0,.833,.164],[0,.852,-.083],[0,.78,-.33],
     [0,.602,-.462],[0,.405,-.492],[0,.202,-.435],[0,.075,-.386],[0,.012,-.405]],
-  [[.195,.585,.222],[.234,.705,.24],[.275,.777,.116],[.302,.746,-.136],[.321,.634,-.272],
+  [[.234,.705,.24],[.275,.777,.116],[.302,.746,-.136],[.321,.634,-.272],
     [.32,.501,-.339],[.31,.349,-.346],[.294,.219,-.297],[.27,.106,-.266],[.302,.063,-.31]],
-  [[.273,.49,.124],[.319,.562,.153],[.355,.582,.071],[.378,.545,-.033],[.38,.487,-.125],
+  [[.319,.562,.153],[.355,.582,.071],[.378,.545,-.033],[.38,.487,-.125],
     [.371,.417,-.183],[.354,.345,-.183],[.337,.278,-.145],[.322,.205,-.123],[.36,.17,-.174]],
-  [[.284,.414,.112],[.309,.441,.121],[.334,.443,.092],[.349,.429,.04],[.354,.416,-.007],
+  [[.309,.441,.121],[.334,.443,.092],[.349,.429,.04],[.354,.416,-.007],
     [.356,.401,-.066],[.355,.37,-.107],[.343,.338,-.119],[.335,.298,-.105],[.354,.266,-.142]],
 ].map(row => row.map(coords => new V(...coords)));
 
-function sweptBack(buffer, random, wave, frequency) {
+function sweptBack(buffer, random, wave, frequency, shape) {
   const count = buffer.mobile ? 82 : 122;
   for (const side of [-1, 1]) {
     for (let i = 0; i < count; i++) {
       const u = (i + random() * .55) / count;
-      const station = u * 3;
+      const station = u * (flowGuides.length - 1);
+      const angle = side * (2.02 * u - .82 * u * u);
+      const boundary = hairline(angle) - .11 * smoothstep(u, .62, 1) + .009 * sin(u * 43 + side);
+      const root = scalpPoint(angle, boundary, -.005, shape);
       const k = Math.floor(station);
       const phase = u * 21 + random() * .55 + side;
       const height = .013 * random();
       const trim = .065 * random();
-      const path = flowGuides[k].map((start, j) => {
-        const p = start.clone().lerp(flowGuides[k + 1][j], station - k);
-        const t = j / 9;
+      const path = [root, ...flowGuides[k].map((start, index) => {
+        const p = start.clone().lerp(flowGuides[k + 1][index], station - k);
+        const t = (index + 1) / flowGuides[k].length;
         const crest = sin(PI * t);
         const curl = wave * .63 * sin(phase + frequency * t);
         p.x = side * (p.x + (height + curl) * crest * smoothstep(u, 0, .36))
@@ -206,9 +209,9 @@ function sweptBack(buffer, random, wave, frequency) {
         p.z += (height + curl) * cos(t * PI) + .035 * sin(phase) * t ** 3;
         p.x += side * .027 * u * sin(t * PI * 3) * crest;
         return p;
-      });
+      })];
       ribbon(buffer, path, (buffer.mobile ? .026 : .019) * (.78 + .54 * random()),
-        .004, .91 + .78 * random(), buffer.mobile ? 20 : 30, .73, phase);
+        .004, .91 + .78 * random(), buffer.mobile ? 20 : 30, .73, phase, .56);
     }
   }
 }
@@ -310,7 +313,9 @@ export function buildHair(templateId, texture, faceShape, mobile) {
   const buffer = hairBuffer(mobile);
   buffer.strip(96, 36, (u, t) => {
     const a = 2 * PI * u;
-    const phi = max(.0001, t * hairline(a));
+    // Recess the backing under the swept roots across forehead and temples.
+    const inset = cut.flow ? .23 * smoothstep(cos(a), -.23, .27) : 0;
+    const phi = max(.0001, t * (hairline(a) - inset));
     const volume = cut.end != null || cut.flow ? .006 : lerp(cut.lift * .6, cut.sides, smoothstep(phi, .48, 1.4));
     const fade = fadeWidth(cut, a);
     const skin = smoothstep(t, 1 - fade, 1);
@@ -318,7 +323,7 @@ export function buildHair(templateId, texture, faceShape, mobile) {
     return [scalpPoint(a, phi, volume * (1 - smoothstep(t, .84, 1)), faceShape),
       u * 4, cut.fade && !cut.buzz ? .76 + .24 * skin : lerp(.71 * t, 1, skin), .73 + random() * .22, lerp(grain, .98, skin)];
   });
-  if (cut.flow) sweptBack(buffer, random, wave, frequency);
+  if (cut.flow) sweptBack(buffer, random, wave, frequency, faceShape);
   else if (cut.end != null) draped(buffer, cut, random, wave, frequency);
   else cropped(buffer, cut, random, wave, faceShape);
   const map = fiberMap(random, cut.buzz);
