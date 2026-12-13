@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Ruler, Trash2 } from "lucide-react";
+import { Camera, CheckCircle2, Trash2 } from "lucide-react";
 import { uploadToPrivateSignedUrl } from "../services/supabase";
 import PhotoRuler from "../components/PhotoRuler";
 import { checkPhotoQuality, measurePhoto, RULER_CM } from "../services/photoCalibration";
@@ -340,7 +340,6 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
                 {slot.key === "back" && backPhoto && (
                   <Button size="sm" variant="secondary" aria-haspopup="dialog"
                     onClick={() => setRulerOpen(true)}>
-                    <Ruler size={16} aria-hidden="true" />
                     <span>Measure with {RULER_CM} cm ruler</span>
                   </Button>
                 )}

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { Box, RotateCcw, Scissors } from "lucide-react";
+import { Box, RotateCcw } from "lucide-react";
 import { DEFAULT_HAIR_HEX, VIEWER_TOKENS } from "../styles/theme";
 import { buildBust, contactShadow } from "./studioBust";
 import { buildHair } from "./proceduralHair";
@@ -306,7 +306,38 @@ export default function HaircutViewer3D({
       </div>
 
       <div className="viewer-toolbar">
-        <div className="row-wrap">
+        <div className="row-between">
+          <strong className="text-sm">{templateName}</strong>
+          {!webglError && (
+            <span className="badge badge--neutral" role="status">
+              {!current ? "Loading…" : current.model ? "Custom model" : "Procedural preview"}
+            </span>
+          )}
+        </div>
+
+        <div className="row-between">
+          <div className="row-wrap" role="group" aria-label="Camera angles" hidden={!!webglError}>
+            {["front", "left", "right", "back"].map((angle) => (
+              <button
+                key={angle}
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => setCameraPreset(angle)}
+              >
+                {angle[0].toUpperCase() + angle.slice(1)}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              aria-label="Reset 3D camera"
+              title="Reset 3D camera"
+              onClick={() => setCameraPreset("reset")}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+            </button>
+          </div>
+
           {onHairColorChange ? (
             <label htmlFor="viewer-tint-picker" className="viewer-tint-control">
               <input
@@ -326,37 +357,10 @@ export default function HaircutViewer3D({
               aria-hidden="true"
             />
           )}
-          <strong className="text-sm">{templateName}</strong>
-          {!webglError && (
-            <span className="badge badge--neutral" role="status">
-              {!current ? "Loading…" : current.model ? "Custom model" : "Procedural preview"}
-            </span>
-          )}
         </div>
 
-        <div className="row-wrap" role="group" aria-label="Camera angles" hidden={!!webglError}>
-          {["front", "left", "right", "back"].map((angle) => (
-            <button
-              key={angle}
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => setCameraPreset(angle)}
-            >
-              {angle[0].toUpperCase() + angle.slice(1)}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            aria-label="Reset 3D camera"
-            title="Reset 3D camera"
-            onClick={() => setCameraPreset("reset")}
-          >
-            <RotateCcw size={15} aria-hidden="true" />
-          </button>
-        </div>
         {!webglError && removal > 0 && (
-          <div className="row-wrap">
+          <div className="row-between">
             <button
               type="button"
               className={`btn btn-sm ${showRemoval ? "btn-primary" : "btn-outline"}`}
@@ -364,14 +368,14 @@ export default function HaircutViewer3D({
               disabled={!current}
               onClick={() => setShowRemoval((shown) => !shown)}
             >
-              <Scissors size={15} aria-hidden="true" />
-              Show length removed
+              {showRemoval ? "Hide length removed" : "Show length removed"}
             </button>
-            <span className="text-xs text-secondary" role="status">
-              ≈{removal} cm off · {Number((currentLengthCm - removal).toFixed(1))} cm left
+            <span className="mono text-xs text-secondary" role="status">
+              ≈{removal} cm off · {Number(Math.max(0, currentLengthCm - removal).toFixed(1))} cm left
             </span>
           </div>
         )}
+
         {!webglError && (
           <p className="text-xs text-muted">
             Drag to rotate. Pinch or scroll to zoom. Reset restores the starting angle and zoom.

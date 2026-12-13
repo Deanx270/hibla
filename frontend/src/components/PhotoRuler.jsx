@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw, Undo2 } from "lucide-react";
 import { Button, ModalDialog } from "./ui";
 import { measurePhoto, RULER_CM } from "../services/photoCalibration";
 
@@ -156,13 +155,15 @@ export default function PhotoRuler({ photo, points, onChange, onClose }) {
         <span className="text-xs text-muted" role={error ? "alert" : undefined}>
           {error || (pixelsPerCm ? `Scale · ${pixelsPerCm.toFixed(1)} px/cm` : "Keep the ruler level with the hair in the photo.")}
         </span>
-        <div className="row-wrap">
-          <Button size="sm" variant="outline" disabled={!points.length} onClick={() => update(points.slice(0, -1))}>
-            <Undo2 aria-hidden="true" size={15} /> Undo
-          </Button>
-          <Button size="sm" variant="ghost" disabled={!points.length} onClick={() => update([])}>
-            <RotateCcw aria-hidden="true" size={15} /> Reset
-          </Button>
+        <div className="row-between">
+          <div className="row-wrap">
+            <Button size="sm" variant="outline" disabled={!points.length} onClick={() => update(points.slice(0, -1))}>
+              Undo
+            </Button>
+            <Button size="sm" variant="ghost" disabled={!points.length} onClick={() => update([])}>
+              Reset
+            </Button>
+          </div>
           <Button size="sm" onClick={onClose}>{lengthCm ? "Done" : "Close"}</Button>
         </div>
       </div>
