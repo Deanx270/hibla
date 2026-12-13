@@ -9,10 +9,10 @@ const V = THREE.Vector3;
 // Ends in bust space. Layers shorten the outer veil, not the whole perimeter.
 const cuts = {
   medium_blunt_reset: { end: -.245, layers: .012, bend: -.018, part: -.045, lift: .029, blunt: true },
-  long_layered_trim: { end: -.59, layers: .29, bend: .048, part: -.17, lift: .066, layered: true },
-  long_minimal_trim: { end: -.61, layers: .038, bend: -.014, part: 0, lift: .026 },
-  shoulder_lob_textured: { end: -.35, layers: .105, bend: .031, part: -.36, lift: .051, lob: true },
-  donation_chop_bob: { end: -.082, layers: .019, bend: -.053, part: .26, lift: .042, bob: true },
+  long_layered_trim: { end: -.605, layers: .27, bend: .006, part: -.12, lift: .055, layered: true },
+  long_minimal_trim: { end: -.61, layers: .019, bend: -.008, part: 0, lift: .026, minimal: true },
+  shoulder_lob_textured: { end: -.37, layers: .087, bend: .009, part: -.36, lift: .051, lob: true },
+  donation_chop_bob: { end: -.078, layers: .016, bend: -.069, part: .26, lift: .042, bob: true },
   medium_layered_flow: { flow: true },
   clean_low_taper: { lift: .042, fade: .26, sweep: .61, sides: .014, taper: true },
   textured_crop_fade: { lift: .045, fade: .44, sweep: .08, sides: .005, fringe: .21 },
@@ -213,6 +213,16 @@ function sweptBack(buffer, random, wave, frequency) {
   }
 }
 
+// Height relative to each cut's longest point, from face to center back.
+function hemHeight(cut, u, layer, frame) {
+  if (cut.blunt) return 0;
+  if (cut.bob) return .126 * smoothstep(u, .05, .89);
+  if (cut.minimal) return .046 * (1 - u) ** 2;
+  if (cut.lob) return .044 * u + .061 * layer * frame;
+  // Preserve long interior lengths under shorter cheek-to-collarbone layers.
+  return .148 * (1 - smoothstep(u, .24, 1)) + frame * (layer ? .275 : .012);
+}
+
 // A shared part runs from the forehead to the crown. Nearby fibers bend
 // together, with smaller individual variations along the surface.
 function draped(buffer, cut, random, wave, frequency) {
@@ -222,13 +232,13 @@ function draped(buffer, cut, random, wave, frequency) {
     for (let layer = 0; layer < 2; layer++) {
       for (let i = 0; i < count; i++) {
         const u = (i + .47 * layer + random() * .26) / count;
-        const phase = u * 19 + side + random() * .48;
+        const phase = u * (cut.lob ? 26 : 17) + side + random() * .39 + layer * .35;
         const frame = pow(1 - u, 7);
-        const angle = lerp(cut.layered ? .76 : .85, PI, u);
-        const hem = cut.bob ? .089 * u : 0;
-        const end = cut.end + hem + cut.layers * (.51 * layer + random() * .43 + frame * .7);
+        const angle = lerp(cut.layered ? .685 : cut.bob ? .79 : .84, PI, u);
+        const hem = hemHeight(cut, u, layer, frame);
+        const end = cut.end + hem + cut.layers * (.49 * layer + random() * (cut.layered ? .25 : .43));
         const volume = cut.lift + layer * .016 + random() * .009;
-        const rootAngle = lerp(.99, -.58, u);
+        const rootAngle = lerp(1.025, -.58, u);
         const root = new V(cut.part * (1 - u), cos(rootAngle), sin(rootAngle)).normalize();
         const edge = new V(side * sin(angle), 0, cos(angle));
         const path = [];
@@ -240,28 +250,41 @@ function draped(buffer, cut, random, wave, frequency) {
           const p = new V(dir.x * (.333 + lift), .376 + dir.y * (.435 + lift),
             -.03 + dir.z * (.422 + lift));
           const sweep = sin(PI * t) * frame;
-          p.y += sweep * (cut.layered ? .045 : .012);
-          p.x += side * sweep * .022;
-          p.z += sweep * .015;
+          p.y += sweep * (cut.layered ? .034 : .009);
+          p.x += side * sweep * (cut.layered ? .047 : .015);
+          p.z -= sweep * .009;
           path.push(p);
         }
         const start = path.at(-1);
         path[7].lerp(new V(start.x, path[7].y, start.z), .56);
         const depth = start.y - end;
-        const oscillation = wave * (cut.blunt || cut.bob ? .48 : 1) + (cut.lob ? .023 : 0);
+        const oscillation = wave * (cut.blunt || cut.bob ? .42 : 1) + (cut.lob ? .016 : 0);
+        const rhythm = cut.lob ? max(13, frequency) : frequency;
         for (let j = 1; j <= 14; j++) {
           const t = j / 14, y = lerp(start.y, end, t);
           const fall = smoothstep(t, 0, .34);
-          const curl = phase + t * frequency * depth;
-          const flick = cut.layered ? .061 * frame * sin(t * PI * 2) : 0;
-          const bend = cut.bend * t ** 3 + fall * oscillation * sin(curl);
+          const curl = phase + t * rhythm * depth + .48 * sin(u * 45 + side);
+          const flick = cut.layered ? frame * (.034 * sin(t * PI * 2) + .044 * t ** 4) : 0;
+          const bend = cut.bend * t ** 3 + fall * oscillation * sin(curl)
+            + (cut.bob ? .033 * sin(PI * t) : 0);
           const p = start.clone();
           p.y = y;
           p.x += side * (flick + bend * sin(angle) - .044 * t * t * (1 - frame) - .022 * frame * fall);
           p.z += bend * cos(angle) + fall * oscillation * cos(curl) * .55;
-          const shoulder = smoothstep(-y, .028, .45) * smoothstep(-cut.end, .24, .42);
-          p.z += shoulder * (cos(angle) > .11 ? .21 : -.235);
-          p.x -= side * shoulder * .072 * frame;
+          // Split at the shoulder, keeping the back close to the neck and
+          // carrying the front sections over the clavicle.
+          const shoulder = smoothstep(-y, .115, .46) * smoothstep(-cut.end, .25, .39);
+          const front = cos(angle) > .06;
+          const drape = front ? .316 + .094 * frame : -.302 + .135 * min(0, cos(angle));
+          const overShoulder = 1 - smoothstep(Math.abs(cos(angle) - .06), 0, .44);
+          const clearance = smoothstep(-y, .12, .34) * (1 - smoothstep(-y, .34, .52));
+          p.z += shoulder * (drape - start.z) * (1 - .51 * clearance * overShoulder);
+          p.x += side * .069 * clearance * overShoulder;
+          p.x -= side * shoulder * (front ? .084 * frame : .022 * t);
+          if (cut.layered && layer) {
+            p.z += .04 * frame * fall;
+            p.x += side * .028 * t ** 3 * sin(angle);
+          }
           path.push(p);
         }
         // Blend the transition into free fall over several control points.
@@ -271,7 +294,7 @@ function draped(buffer, cut, random, wave, frequency) {
           }
         }
         const width = (.016 + random() * .01) * (buffer.mobile ? 1.48 : 1);
-        const tip = cut.blunt || cut.bob ? .99 : cut.layered ? .62 : .86;
+        const tip = cut.blunt || cut.bob || cut.minimal ? .996 : cut.layered && layer ? .74 : .93;
         ribbon(buffer, path, width, .003 + random() * .004,
           .8 + .19 * layer + random() * .77, steps, tip, phase);
       }
