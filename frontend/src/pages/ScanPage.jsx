@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, CheckCircle2, Trash2 } from "lucide-react";
 import { uploadToPrivateSignedUrl } from "../services/supabase";
+import { checkPhotoQuality } from "../services/photoCalibration";
 import { analyzeFrontPhoto } from "../services/visionMediaPipe";
 import { classifyHairConcerns } from "../services/visionOnnx";
 import { DEFAULT_HAIR_HEX } from "../styles/theme";
@@ -64,6 +65,8 @@ function getFileExtension(file) {
 export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
   const [files, setFiles] = useState({});
   const [previews, setPreviews] = useState({});
+  const [warnings, setWarnings] = useState({});
+  const urls = useRef(new Map());
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [analysisBanner, setAnalysisBanner] = useState(null);
@@ -100,21 +103,41 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
     };
   }, [api]);
 
-  function handleSelectFile(slotKey, file) {
-    if (!file) return;
-    if (previews[slotKey]) {
-      URL.revokeObjectURL(previews[slotKey]);
-    }
-    const url = URL.createObjectURL(file);
-    setFiles((prev) => ({ ...prev, [slotKey]: file }));
-    setPreviews((prev) => ({ ...prev, [slotKey]: url }));
+  useEffect(() => {
+    const activeUrls = urls.current;
+    return () => activeUrls.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
+  function clearPreview(slotKey) {
+    const previous = urls.current.get(slotKey);
+    if (previous) URL.revokeObjectURL(previous);
+    urls.current.delete(slotKey);
+    setWarnings((prev) => ({ ...prev, [slotKey]: [] }));
     setSaveBanner(null);
   }
 
-  function handleClearSlot(slotKey) {
-    if (previews[slotKey]) {
-      URL.revokeObjectURL(previews[slotKey]);
+  function inspectPhoto(key, image) {
+    if (urls.current.get(key) !== image.src) return;
+    let messages;
+    try {
+      messages = image.naturalWidth ? checkPhotoQuality(image) : ["Unable to read this photo. Try another file."];
+    } catch {
+      messages = ["Photo quality check unavailable. Review the image before saving."];
     }
+    setWarnings((prev) => ({ ...prev, [key]: messages }));
+  }
+
+  function handleSelectFile(slotKey, file) {
+    if (!file) return;
+    clearPreview(slotKey);
+    const url = URL.createObjectURL(file);
+    urls.current.set(slotKey, url);
+    setFiles((prev) => ({ ...prev, [slotKey]: file }));
+    setPreviews((prev) => ({ ...prev, [slotKey]: url }));
+  }
+
+  function handleClearSlot(slotKey) {
+    clearPreview(slotKey);
     setFiles((prev) => {
       const next = { ...prev };
       delete next[slotKey];
@@ -292,7 +315,10 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
 
                 {url ? (
                   <img
+                    key={url}
                     src={url}
+                    onLoad={(e) => inspectPhoto(slot.key, e.currentTarget)}
+                    onError={(e) => inspectPhoto(slot.key, e.currentTarget)}
                     alt={`${slot.label} dry hair preview`}
                     className="capture-thumb"
                   />
@@ -310,7 +336,10 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
                     accept="image/*"
                     capture="environment"
                     className="visually-hidden"
-                    onChange={(e) => handleSelectFile(slot.key, e.target.files?.[0])}
+                    onChange={(e) => {
+                      handleSelectFile(slot.key, e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
                   />
                   {url ? (
                     <button
@@ -327,6 +356,18 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
             );
           })}
         </div>
+
+        {SCAN_SLOTS.some(({ key }) => warnings[key]?.length) && (
+          <StatusBanner tone="warning">
+            <strong>Photo quality</strong>
+            {SCAN_SLOTS.map(({ key, label }) => warnings[key]?.length ? (
+              <p key={key} className="text-sm mb-0">
+                <strong>{label}</strong> · {warnings[key].join(" ")}
+              </p>
+            ) : null)}
+            <span className="text-xs">You can still save this scan.</span>
+          </StatusBanner>
+        )}
 
         {analyzing ? (
           <div className="stack-xs">
