@@ -1326,6 +1326,43 @@ input[type="color"].color-picker-input--standalone {
   cursor: pointer;
 }
 
+.capture-slot .btn-ghost,
+.hibla-dialog:has(.photo-ruler) .btn {
+  min-inline-size: var(--target-size);
+}
+
+.capture-slot { container-type: inline-size; }
+.capture-slot .btn svg { flex-shrink: 0; }
+
+@container (max-width: 156px) {
+  .capture-slot--filled .capture-upload-btn svg { display: none; }
+}
+
+@container (max-width: 132px) {
+  .capture-slot--filled .capture-upload-btn svg { display: block; }
+  .capture-slot--filled .capture-upload-btn span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .capture-slot--filled .capture-upload-btn { min-inline-size: var(--target-size); }
+  .capture-slot .btn-secondary svg { display: none; }
+}
+
+.photo-ruler canvas {
+  inline-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 50dvh;
+  margin-inline: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+  border-radius: var(--radius-sm);
+}
+
+.photo-ruler canvas[aria-disabled="true"] { cursor: default; }
+.photo-ruler [role="alert"] { color: var(--color-warning); }
+.photo-ruler .btn { padding-inline: var(--space-2); }
+.photo-ruler .btn-primary { margin-inline-start: auto; }
+
 .capture-mask-thumb {
   inline-size: 96px;
   block-size: 120px;

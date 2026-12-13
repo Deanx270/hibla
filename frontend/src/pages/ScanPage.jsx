@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Trash2 } from "lucide-react";
+import { Camera, CheckCircle2, Ruler, Trash2 } from "lucide-react";
 import { uploadToPrivateSignedUrl } from "../services/supabase";
-import { checkPhotoQuality } from "../services/photoCalibration";
+import PhotoRuler from "../components/PhotoRuler";
+import { checkPhotoQuality, measurePhoto, RULER_CM } from "../services/photoCalibration";
 import { analyzeFrontPhoto } from "../services/visionMediaPipe";
 import { classifyHairConcerns } from "../services/visionOnnx";
 import { DEFAULT_HAIR_HEX } from "../styles/theme";
@@ -18,7 +19,7 @@ import {
 
 const SCAN_SLOTS = [
   { key: "front", label: "Front", hint: "Face-forward dry hair, good indoor light.", required: true },
-  { key: "back", label: "Back", hint: "Hold 15 cm ruler at shoulder plane.", required: true },
+  { key: "back", label: "Back", hint: `Hold a ${RULER_CM} cm ruler at shoulder level.`, required: true },
   { key: "left", label: "Left profile", hint: "Ear-to-shoulder profile view.", required: true },
   { key: "right", label: "Right profile", hint: "Opposite profile view.", required: true },
   {
@@ -78,8 +79,14 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
   const [hairType, setHairType] = useState("wavy");
   const [primaryConcern, setPrimaryConcern] = useState("healthy");
   const [concernScores, setConcernScores] = useState({});
-  const [measuredLengthCm, setMeasuredLengthCm] = useState("32.5");
-  const [calibrationMethod, setCalibrationMethod] = useState("both");
+  const [manualLength, setManualLength] = useState("32.5");
+  const [manualMethod, setManualMethod] = useState("both");
+  const [backPhoto, setBackPhoto] = useState(null);
+  const [rulerOpen, setRulerOpen] = useState(false);
+  const [points, setPoints] = useState([]);
+  const { lengthCm } = measurePhoto(points);
+  const measuredLengthCm = lengthCm ?? manualLength;
+  const calibrationMethod = lengthCm ? "tape_measure" : manualMethod;
 
   const [scans, setScans] = useState([]);
   const [loadingScans, setLoadingScans] = useState(true);
@@ -109,6 +116,11 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
   }, []);
 
   function clearPreview(slotKey) {
+    if (slotKey === "back") {
+      setBackPhoto(null);
+      setPoints([]);
+      setRulerOpen(false);
+    }
     const previous = urls.current.get(slotKey);
     if (previous) URL.revokeObjectURL(previous);
     urls.current.delete(slotKey);
@@ -118,6 +130,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
 
   function inspectPhoto(key, image) {
     if (urls.current.get(key) !== image.src) return;
+    if (key === "back" && image.naturalWidth) setBackPhoto(image);
     let messages;
     try {
       messages = image.naturalWidth ? checkPhotoQuality(image) : ["Unable to read this photo. Try another file."];
@@ -266,7 +279,7 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
     <div className="stack-md">
       <PageHeader
         title="4-angle hair scan"
-        subtitle="Photograph dry hair in even lighting. Hold a 15 cm ruler at shoulder level for the back view."
+        subtitle={`Photograph dry hair in even lighting. Keep the ${RULER_CM} cm ruler as close to the hair as possible in the back view.`}
       />
 
       {/* Capture Grid */}
@@ -324,6 +337,14 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
                   />
                 ) : <AngleGuide angle={slot.key} />}
 
+                {slot.key === "back" && backPhoto && (
+                  <Button size="sm" variant="secondary" aria-haspopup="dialog"
+                    onClick={() => setRulerOpen(true)}>
+                    <Ruler size={16} aria-hidden="true" />
+                    <span>Measure with {RULER_CM} cm ruler</span>
+                  </Button>
+                )}
+
                 <div className="row-wrap">
                   <label htmlFor={inputId} className="btn btn-outline btn-sm capture-upload-btn">
                     <Camera size={15} aria-hidden="true" />
@@ -356,6 +377,18 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
             );
           })}
         </div>
+
+        {rulerOpen && backPhoto && (
+          <PhotoRuler
+            photo={backPhoto}
+            points={points}
+            onChange={(next) => {
+              setPoints(next);
+              setSaveBanner(null);
+            }}
+            onClose={() => setRulerOpen(false)}
+          />
+        )}
 
         {SCAN_SLOTS.some(({ key }) => warnings[key]?.length) && (
           <StatusBanner tone="warning">
@@ -438,7 +471,11 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
                   : "Enter ruler-calibrated length"
               }
               value={measuredLengthCm}
-              onChange={(e) => setMeasuredLengthCm(e.target.value)}
+              onChange={(e) => {
+                setManualLength(e.target.value);
+                setManualMethod(calibrationMethod);
+                setPoints([]);
+              }}
               required
             />
 
@@ -446,7 +483,11 @@ export default function ScanPage({ api, onScanSaved, onGoToStyles, onNotify }) {
               name="calibration_method"
               label="Calibration method"
               value={calibrationMethod}
-              onChange={(e) => setCalibrationMethod(e.target.value)}
+              onChange={(e) => {
+                setManualMethod(e.target.value);
+                setManualLength(measuredLengthCm);
+                setPoints([]);
+              }}
               options={[
                 { value: "both", label: "Tape + reference card" },
                 { value: "tape_measure", label: "Tape measure / ruler" },

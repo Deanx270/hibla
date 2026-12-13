@@ -51,3 +51,22 @@ export function checkPhotoQuality(image) {
   ctx.drawImage(image, 0, 0, sample.width, sample.height);
   return imageQualityWarnings(ctx.getImageData(0, 0, sample.width, sample.height), width, height);
 }
+
+export const RULER_CM = 15;
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+// Points use original image pixels, independent of viewport size and orientation.
+export function measurePhoto(points) {
+  if (points.length < 2) return {};
+  const pixelsPerCm = distance(points[0], points[1]) / RULER_CM;
+  if (!(pixelsPerCm > 0)) return { error: "Mark two different ends of the ruler." };
+  if (points.length < 4) return { pixelsPerCm };
+  const length = distance(points[2], points[3]) / pixelsPerCm;
+  if (!(length >= .5 && length <= 150)) {
+    return { error: "Check your marks. Hair length must be between 0.5 and 150 cm." };
+  }
+  return { pixelsPerCm, lengthCm: Number(length.toFixed(1)) };
+}
