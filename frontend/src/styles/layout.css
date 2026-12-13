@@ -194,6 +194,8 @@
     top: 0;
     block-size: 100dvh;
     flex: 0 0 var(--sidebar-width);
+    overflow-y: auto;
+    min-inline-size: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -218,6 +220,7 @@
 
 .sidebar-nav-btn {
   inline-size: 100%;
+  min-block-size: 48px;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -226,7 +229,7 @@
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-ink-secondary);
-  font-size: var(--text-sm);
+  font-size: 0.9375rem;
   font-weight: 500;
   text-align: start;
   cursor: pointer;
@@ -298,8 +301,8 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border-hairline);
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .page-title {
@@ -386,7 +389,7 @@
 }
 
 .metric-cell {
-  padding: var(--space-4) var(--space-5);
+  padding: clamp(var(--space-3), 1.6vw, var(--space-6));
   border-bottom: 1px solid var(--color-border-hairline);
   border-inline-end: 1px solid var(--color-border-hairline);
   display: flex;
@@ -417,8 +420,8 @@
 
 .metric-label {
   font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-  font-weight: 500;
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 .metric-value {
@@ -1298,6 +1301,7 @@ input[type="color"].color-picker-input--standalone {
 }
 
 .capture-slot {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1305,7 +1309,7 @@ input[type="color"].color-picker-input--standalone {
   padding: var(--space-3);
   border: 1.5px dashed var(--color-border-strong);
   border-radius: var(--card-radius);
-  background: var(--color-surface);
+  background: var(--color-canvas);
 }
 
 .capture-slot--filled {
@@ -1331,8 +1335,9 @@ input[type="color"].color-picker-input--standalone {
   min-inline-size: var(--target-size);
 }
 
-.capture-slot { container-type: inline-size; }
 .capture-slot .btn svg { flex-shrink: 0; }
+.capture-slot .row-wrap { gap: var(--space-1); }
+.capture-slot .btn { padding-inline: var(--space-2); }
 
 @container (max-width: 156px) {
   .capture-slot--filled .capture-upload-btn svg { display: none; }
@@ -1551,18 +1556,13 @@ input[type="color"].color-picker-input--standalone {
   gap: var(--space-4);
 }
 
-/* Workspace */
-.desktop-sidebar { overflow-y: auto; min-width: 0; }
-.desktop-sidebar .hibla-logo { margin: 8px 10px 16px; }
+/* Workspace & View Modules */
+.desktop-sidebar .hibla-logo { margin: var(--space-2) var(--space-3) var(--space-4); }
 .mobile-topbar .hibla-logo { font-size: 1.875rem; }
-.sidebar-nav-btn { min-height: 48px; font-size: .94rem; }
 .sidebar-footer, .mobile-topbar .btn { overflow-wrap: anywhere; }
-.mobile-topbar .btn span { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.main-inner > .stack-md { gap: 24px; }
+.mobile-topbar .btn span { max-inline-size: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.main-inner > .stack-md { gap: var(--space-6); }
 .section-heading.mb-0, .section-lead.mb-0 { margin-bottom: 0; }
-.page-header { padding-bottom: 0; border: none; }
-.metric-label { font-weight: 600; color: var(--color-primary); }
-.metric-cell { padding: clamp(14px, 1.6vw, 24px); }
 .overview .metric-strip { background: var(--color-surface-low); border: 0; }
 .overview .split-workspace { gap: var(--space-8); }
 .overview .growth-svg { border: 0; }
@@ -1570,10 +1570,10 @@ input[type="color"].color-picker-input--standalone {
 .quick-actions button {
   display: flex;
   align-items: center;
-  width: 100%;
+  inline-size: 100%;
   gap: var(--space-4);
   padding: var(--space-5) var(--space-2);
-  text-align: left;
+  text-align: start;
   border: 0;
   border-top: 1px solid var(--color-border-hairline);
   background: transparent;
@@ -1582,7 +1582,7 @@ input[type="color"].color-picker-input--standalone {
 .quick-actions button:hover { background: var(--color-surface-low); }
 .quick-actions strong { display: block; font-weight: 600; }
 .quick-actions svg { flex-shrink: 0; color: var(--color-primary); }
-.quick-actions svg:last-child { margin-left: auto; }
+.quick-actions svg:last-child { margin-inline-start: auto; }
 .benchmark { border-top: 1px solid var(--color-border-hairline); }
 .benchmark summary {
   padding-block: var(--space-4);
@@ -1590,25 +1590,22 @@ input[type="color"].color-picker-input--standalone {
   font-weight: 600;
   cursor: pointer;
 }
-.capture-slot { background: var(--color-canvas); }
-.angle-guide { margin: auto; color: var(--color-primary); width: 78px; }
+.angle-guide { margin: auto; color: var(--color-primary); inline-size: 78px; }
 .capture-slot:has(input:focus-visible) .capture-upload-btn { outline: 2px solid var(--color-focus-ring); }
-.capture-slot .row-wrap { gap: 4px; }
-.capture-slot .btn { padding-inline: 8px; }
 @media (max-width: 719px), (min-width: 840px) and (max-width: 1080px) {
-  .quick-actions button { padding: 14px; gap: 12px; }
+  .quick-actions button { padding: var(--space-3); gap: var(--space-3); }
   .capture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .capture-slot:last-child { grid-column: 1 / -1; }
-  .capture-slot:last-child img { max-width: 150px; align-self: center; }
+  .capture-slot:last-child img { max-inline-size: 150px; align-self: center; }
 }
 @media (max-width: 639px) {
-  .surface-panel { padding: 16px; }
-  .page-subtitle { font-size: .93rem; }
-  .main-inner > .stack-md { gap: 18px; }
+  .surface-panel { padding: var(--space-4); }
+  .page-subtitle { font-size: 0.9375rem; }
+  .main-inner > .stack-md { gap: var(--space-4); }
   .section-heading { font-size: 1.2rem; }
-  .capture-slot { padding: 9px; }
-  .capture-upload-btn { font-size: .75rem; }
-  .metric-label { font-size: .8rem; }
+  .capture-slot { padding: var(--space-2); }
+  .capture-upload-btn { font-size: var(--text-xs); }
+  .metric-label { font-size: var(--text-xs); }
   .metric-value { font-size: 1.4rem; }
   .bottom-nav-btn[aria-current="page"] { background: var(--color-primary-tint); }
 }
