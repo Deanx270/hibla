@@ -1400,6 +1400,7 @@ input[type="color"].color-picker-input--standalone {
 
 /* 3D Viewer */
 .viewer-stage {
+  container-type: inline-size;
   background: var(--color-surface);
   border: 1px solid var(--color-border-hairline);
   border-radius: var(--card-radius);
@@ -1420,6 +1421,8 @@ input[type="color"].color-picker-input--standalone {
   block-size: 100%;
 }
 
+.viewer-canvas-host canvas { inline-size: 100%; block-size: 100%; }
+
 .viewer-fallback {
   padding: var(--space-6);
   display: flex;
@@ -1437,6 +1440,36 @@ input[type="color"].color-picker-input--standalone {
   background: var(--color-surface);
 }
 
+.viewer-heading,
+.viewer-removal {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.viewer-heading .badge { align-self: flex-start; }
+.viewer-angles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(var(--target-size), 1fr)) var(--target-size);
+  gap: var(--space-2);
+}
+
+.viewer-angles .btn { padding-inline: 0; }
+.viewer-toolbar [hidden] { display: none; }
+.viewer-removal [role="status"] { text-align: end; }
+.viewer-removal [role="status"] span { display: block; }
+.viewer-removal .btn { flex: 1; }
+@container (max-width: 22rem) {
+  .viewer-toolbar { padding-inline: var(--space-2); }
+  .viewer-angles { gap: var(--space-1); }
+  .viewer-removal .btn { padding-inline: var(--space-1); }
+}
+@container (max-width: 17rem) {
+  .viewer-angles { gap: 0; }
+  .viewer-angles .btn { border-radius: 0; }
+}
+
 .pane-header {
   min-block-size: 30px;
   display: flex;
@@ -1446,6 +1479,7 @@ input[type="color"].color-picker-input--standalone {
 }
 
 .viewer-tint-control {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -1620,6 +1654,3 @@ input[type="color"].color-picker-input--standalone {
   .measurement-list.hairline-list { display: block; }
   .measurement-list .stack-xs { flex: 1 1 120px; min-width: 0; }
 }
-
-.viewer-canvas-host canvas { width: 100%; height: 100%; }
-.viewer-toolbar [hidden] { display: none; }

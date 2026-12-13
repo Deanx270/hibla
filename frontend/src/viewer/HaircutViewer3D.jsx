@@ -306,38 +306,15 @@ export default function HaircutViewer3D({
       </div>
 
       <div className="viewer-toolbar">
-        <div className="row-between">
-          <strong className="text-sm">{templateName}</strong>
-          {!webglError && (
-            <span className="badge badge--neutral" role="status">
-              {!current ? "Loading…" : current.model ? "Custom model" : "Procedural preview"}
-            </span>
-          )}
-        </div>
-
-        <div className="row-between">
-          <div className="row-wrap" role="group" aria-label="Camera angles" hidden={!!webglError}>
-            {["front", "left", "right", "back"].map((angle) => (
-              <button
-                key={angle}
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={() => setCameraPreset(angle)}
-              >
-                {angle[0].toUpperCase() + angle.slice(1)}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              aria-label="Reset 3D camera"
-              title="Reset 3D camera"
-              onClick={() => setCameraPreset("reset")}
-            >
-              <RotateCcw size={15} aria-hidden="true" />
-            </button>
+        <div className="viewer-heading">
+          <div className="stack-xs">
+            <strong className="text-sm">{templateName}</strong>
+            {!webglError && (
+              <span className="badge badge--neutral" role="status">
+                {!current ? "Loading…" : current.model ? "Custom model" : "Procedural preview"}
+              </span>
+            )}
           </div>
-
           {onHairColorChange ? (
             <label htmlFor="viewer-tint-picker" className="viewer-tint-control">
               <input
@@ -359,8 +336,30 @@ export default function HaircutViewer3D({
           )}
         </div>
 
+        <div className="viewer-angles" role="group" aria-label="Camera angles" hidden={!!webglError}>
+          {["front", "left", "right", "back"].map((angle) => (
+            <button
+              key={angle}
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setCameraPreset(angle)}
+            >
+              {angle[0].toUpperCase() + angle.slice(1)}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            aria-label="Reset 3D camera"
+            title="Reset 3D camera"
+            onClick={() => setCameraPreset("reset")}
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+          </button>
+        </div>
+
         {!webglError && removal > 0 && (
-          <div className="row-between">
+          <div className="viewer-removal">
             <button
               type="button"
               className={`btn btn-sm ${showRemoval ? "btn-primary" : "btn-outline"}`}
@@ -371,7 +370,8 @@ export default function HaircutViewer3D({
               {showRemoval ? "Hide length removed" : "Show length removed"}
             </button>
             <span className="mono text-xs text-secondary" role="status">
-              ≈{removal} cm off · {Number(Math.max(0, currentLengthCm - removal).toFixed(1))} cm left
+              <span>≈{removal} cm off</span>{" "}
+              <span>{Number(Math.max(0, currentLengthCm - removal).toFixed(1))} cm left</span>
             </span>
           </div>
         )}

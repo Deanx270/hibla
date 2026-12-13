@@ -150,6 +150,23 @@ function ear(side, shape) {
   });
 }
 
+// Sample the same loft used by the mannequin. A small margin accounts for
+// clavicle relief and the space between neighboring ribbon vertices.
+const torsoSection = sections(torso);
+const shoulderRings = Array.from({ length: 97 }, (_, i) => {
+  const [front, back] = torsoSection((2 + i / 96 * (torso.length - 3)) / (torso.length - 1));
+  return { y: front.y, radius: front.x, center: (front.z + back) / 2, depth: (front.z - back) / 2 };
+});
+
+export function outsideTorso(x, y, z, front) {
+  if (y > .22) return z;
+  const ring = shoulderRings.find(r => r.y >= y) ?? shoulderRings.at(-1);
+  const ratio = x / (ring.radius + .045);
+  if (Math.abs(ratio) >= 1) return z;
+  const depth = Math.sqrt(1 - ratio * ratio) * (ring.depth + (front ? .056 : .028));
+  return front ? Math.max(z, ring.center + depth) : Math.min(z, ring.center - depth);
+}
+
 export function buildBust(faceShape, mobile) {
   const clay = new THREE.MeshStandardMaterial({
     color: palette.bustClay, roughness: .84, vertexColors: true,

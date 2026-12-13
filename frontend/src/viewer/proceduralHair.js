@@ -55,6 +55,7 @@ function fiberMap(random, buzz) {
 function hairBuffer(mobile, feathered) {
   const positions = [], indices = [], uv = [], weights = [];
   const opacity = feathered ? [] : null;
+  const ends = [];
   function strip(columns, rows, sample) {
     const stride = columns + 1;
     const first = positions.length / 3;
@@ -82,6 +83,7 @@ function hairBuffer(mobile, feathered) {
     geo.setAttribute("color", color);
     const clay = new THREE.Color(palette.bustClay);
     const mesh = new THREE.Mesh(geo, material);
+    if (ends.length) mesh.userData.ends = ends;
     const factors = new Float32Array(weights);
     // Multisampling softens the silhouette without sorting transparent strands.
     if (feathered) {
@@ -98,7 +100,7 @@ function hairBuffer(mobile, feathered) {
     };
     return mesh;
   }
-  return { strip, finish, mobile };
+  return { strip, finish, mobile, ends };
 }
 
 // Scalp meridians descend from the crown through the temples, around
@@ -234,6 +236,7 @@ function sweptBack(buffer, random, wave, frequency, shape) {
         p.x += side * .027 * u * sin(t * PI * 3) * crest;
         return p;
       })];
+      buffer.ends.push({ tip: path.at(-1), width: .013, phase, wave, rhythm: frequency, front: false });
       ribbon(buffer, path, (buffer.mobile ? .026 : .019) * (.78 + .54 * random()),
         .004, .91 + .78 * random(), buffer.mobile ? 20 : 30, .73, phase, .56);
     }
@@ -290,6 +293,7 @@ function draped(buffer, cut, random, wave, frequency, shape) {
         const start = path.at(-1);
         path[7].lerp(new V(start.x, path[7].y, start.z), .56);
         const depth = start.y - end;
+        const front = cos(angle) > .06;
         const oscillation = wave * (cut.blunt || cut.bob ? .42 : 1) + (cut.lob ? .016 : 0);
         const rhythm = cut.lob ? max(13, frequency) : frequency;
         for (let j = 1; j <= 14; j++) {
@@ -306,7 +310,7 @@ function draped(buffer, cut, random, wave, frequency, shape) {
           // Split at the shoulder, keeping the back close to the neck and
           // carrying the front sections over the clavicle.
           const shoulder = smoothstep(-y, .115, .46) * smoothstep(-cut.end, .25, .39);
-          const front = cos(angle) > .06;
+
           const drape = front ? .316 + .094 * frame : -.302 + .135 * min(0, cos(angle));
           const overShoulder = 1 - smoothstep(Math.abs(cos(angle) - .06), 0, .44);
           const clearance = smoothstep(-y, .12, .34) * (1 - smoothstep(-y, .34, .52));
@@ -326,6 +330,8 @@ function draped(buffer, cut, random, wave, frequency, shape) {
           }
         }
         const width = (.016 + random() * .01) * (buffer.mobile ? 1.48 : 1);
+        // The removal preview starts at the actual hem of each lock.
+        buffer.ends.push({ tip: path.at(-1), width, phase, wave, rhythm, front });
         const tip = cut.blunt || cut.bob || cut.minimal ? .996 : cut.layered && layer ? .74 : .93;
         ribbon(buffer, path, width, .003 + random() * .004,
           .8 + .19 * layer + random() * .77, steps, tip, phase, .08 + .39 * frame);
