@@ -8,35 +8,36 @@ const V = THREE.Vector3;
 
 // Ends in bust space. Layers shorten the outer veil, not the whole perimeter.
 const cuts = {
-  medium_blunt_reset: { end: -.234, layers: .028, bend: -.025, part: -.06, lift: .043 },
-  long_layered_trim: { end: -.58, layers: .24, bend: .025, part: -.22, lift: .072 },
-  long_minimal_trim: { end: -.615, layers: .044, bend: -.012, part: 0, lift: .036 },
-  shoulder_lob_textured: { end: -.35, layers: .14, bend: .054, part: -.32, lift: .081 },
-  donation_chop_bob: { end: -.075, layers: .037, bend: -.068, part: -.15, lift: .057 },
-  medium_layered_flow: { end: .018, layers: .125, bend: .062, part: -.24, lift: .099, flow: true },
-  clean_low_taper: { lift: .06, fade: .21, sweep: .61, sides: .016 },
-  textured_crop_fade: { lift: .048, fade: .29, sweep: .14, sides: .013, fringe: .118 },
-  classic_scissor_trim: { lift: .089, fade: .04, sweep: 1.32, sides: .057 },
-  buzz_reset_cut: { lift: .009, fade: .052, sides: .009, buzz: true },
+  medium_blunt_reset: { end: -.245, layers: .012, bend: -.018, part: -.045, lift: .029, blunt: true },
+  long_layered_trim: { end: -.59, layers: .29, bend: .048, part: -.17, lift: .066, layered: true },
+  long_minimal_trim: { end: -.61, layers: .038, bend: -.014, part: 0, lift: .026 },
+  shoulder_lob_textured: { end: -.35, layers: .105, bend: .031, part: -.36, lift: .051, lob: true },
+  donation_chop_bob: { end: -.082, layers: .019, bend: -.053, part: .26, lift: .042, bob: true },
+  medium_layered_flow: { end: .012, layers: .135, bend: .032, part: -.32, lift: .066, flow: true },
+  clean_low_taper: { lift: .041, fade: .21, sweep: .33, sides: .01 },
+  textured_crop_fade: { lift: .05, fade: .37, sweep: .09, sides: .007, fringe: .165 },
+  classic_scissor_trim: { lift: .064, fade: .075, sweep: 1.28, sides: .031, classic: true },
+  buzz_reset_cut: { lift: .006, fade: .14, sides: .009, buzz: true },
 };
 
 const textures = {
   straight: [.004, 5], wavy: [.021, 10], curly: [.033, 20], kinky: [.039, 31],
 };
 
-function fiberMap(random) {
+function fiberMap(random, buzz) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext("2d");
   const field = ctx.createImageData(256, 256);
-  const fibers = Array.from({ length: 256 }, () => 85 + random() * 135);
+  const fibers = Array.from({ length: 256 }, () => 40 + random() * 210);
   for (let y = 0; y < 256; y++) {
     for (let x = 0; x < 256; x++) {
       const i = 4 * (256 * y + x);
       const offset = x + 2 * sin(y * PI / 128 + x * PI / 64);
       const f = Math.floor(offset);
       const height = lerp(fibers[f & 255], fibers[(f + 1) & 255], offset - f);
-      field.data.fill(115 + height * .58 + random() * 10, i, i + 3);
+      const tone = buzz ? 65 + random() * 190 : 78 + height * .66 + random() * 12;
+      field.data.fill(tone, i, i + 3);
       field.data[i + 3] = 255;
     }
   }
@@ -100,121 +101,130 @@ function hairline(a) {
     + .6 * smoothstep(angle, 1.64, 2.45);
 }
 
-// Transport the broad axis of a flattened lock along the scalp. The narrow
-// edge faces out, with UVs running root to tip even through a curl.
-function lock(buffer, path, width, thickness, value, steps, tipStart, phase) {
-  const curve = new THREE.CatmullRomCurve3(path);
-  if (buffer.mobile) steps = Math.ceil(steps * .8);
-  const center = curve.getSpacedPoints(steps);
+// Open ribbons share a curved cross section. A thin, tapered margin lets
+// neighboring ribbons overlap without the rounded edges of closed tubes.
+function ribbon(buffer, path, width, relief, value, steps, tipStart, phase) {
+  const curve = new THREE.CatmullRomCurve3(path, false, "catmullrom");
+  const center = curve.getPoints(steps);
   const normal = new V(), across = new V(), tangent = new V();
-  buffer.strip(buffer.mobile ? 6 : 8, steps, (u, t) => {
+  buffer.strip(buffer.mobile ? 2 : 3, steps, (u, t) => {
     const i = Math.round(t * steps);
     const p = center[i];
     if (u === 0) {
       tangent.subVectors(center[min(i + 1, steps)], center[max(0, i - 1)]).normalize();
       normal.set(p.x, max(0, p.y - .376), p.z + .03).normalize();
-      across.crossVectors(tangent, normal).normalize();
-      normal.crossVectors(across, tangent).normalize();
+      across.crossVectors(normal, tangent).normalize();
+      normal.crossVectors(tangent, across).normalize();
     }
-    const size = smoothstep(t, 0, .18) * (1 - smoothstep(t, tipStart, 1));
-    const angle = (.5 - u) * PI * 2;
-    const point = p.clone().addScaledVector(across, width * size * sin(angle))
-      .addScaledVector(normal, thickness * size * cos(angle));
-    return [point, phase + u * .084, t, value * (.67 + .33 * cos(angle))];
+    const span = 2 * u - 1;
+    const taper = 1 - smoothstep(t, tipStart, 1);
+    const size = (.08 + .92 * smoothstep(t, 0, .23)) * taper;
+    const point = p.clone().addScaledVector(across, width * size * span)
+      .addScaledVector(normal, relief * size * (1 - span * span));
+    return [point, phase + u * width * .96, t, value * (1 - .32 * span * span)];
   });
 }
 
 function cropped(buffer, cut, random, wave, shape) {
   if (cut.buzz) return;
-  // Long overlapping sweeps, staggered so the crown has no horizontal rows.
-  for (let i = 0; i < 84; i++) {
-    const a = i * PI * 2 / 84;
+  const count = buffer.mobile ? 158 : 242;
+  for (let i = 0; i < count; i++) {
+    const a = (i + random() * .45) * PI * 2 / count;
     const front = smoothstep(cos(a), .12, .96);
     const phase = random() * PI * 2;
-    const fringe = cut.fringe ? cut.fringe * front * (1 + random()) : 0;
-    const end = hairline(a) - cut.fade * (1 - front) + fringe - random() * .095;
+    const fringe = cut.fringe ? cut.fringe * front * (.85 + .4 * sin(a * 14) + random() * .5) : 0;
+    const end = hairline(a) - cut.fade * (1 - front) + fringe - random() * .09;
     const path = [];
+    const offset = random() * .014;
+    // Start the comb-over along the part from the crown to the left temple.
+    const part = cut.classic ? smoothstep(cos(a), -.55, .65) : 0;
+    const root = part * (.12 + .64 * (i % 7) / 6);
+    const sweep = lerp(cut.sweep * (.5 + front * .72), .82 + Math.atan2(sin(a), cos(a)), part);
+    const tousle = cut.fringe ? .125 : .04;
     for (let k = 0; k <= 12; k++) {
       const t = k / 12;
-      const phi = lerp(.025, end, t);
-      const swirl = cut.sweep * (1 - t) * (.48 + front * 1.16);
-      const azimuth = a - swirl + .062 * sin(phase + t * 5);
-      const height = lerp(cut.lift, cut.sides, smoothstep(phi, .62, 1.34));
-      const curl = wave * .65 * sin(t * 11 + phase);
-      const volume = height * (.57 + .65 * sin(t * PI)) + curl * sin(PI * t)
-        + front * sin(t * PI) * (cut.fringe ? .011 : .055)
-        - (fringe ? 0 : .043 * t ** 5);
-      path.push(scalpPoint(azimuth, phi, volume, shape));
+      const phi = lerp(.02, end, t);
+      const azimuth = a - sweep * (1 - t) + tousle * sin(phase + t * 5) * sin(PI * t);
+      const height = lerp(cut.lift, cut.sides, smoothstep(phi, .56, 1.24));
+      const curl = wave * .5 * sin(t * 11 + phase);
+      const volume = height * (.51 + .65 * sin(t * PI)) + (curl + offset) * sin(PI * t)
+        + front * sin(t * PI) * (cut.fringe ? .015 : .046)
+        + (fringe ? .012 * front : -.024) * t ** 5;
+      const station = phi + root * (1 - t) ** 2;
+      path.push(scalpPoint(azimuth, station, volume, shape));
     }
-    lock(buffer, path, .026 + random() * .027, .011 + random() * .012,
-      .83 + random() * .72, 21, cut.fringe ? .61 : .75, phase);
+    ribbon(buffer, path, (.012 + random() * .014) * (buffer.mobile ? 1.35 : 1),
+      .003 + random() * .004, .75 + random() * .92, buffer.mobile ? 14 : 21,
+      cut.fringe ? .64 : .81, phase);
   }
 }
 
+// A shared part runs from the forehead to the crown. Nearby fibers bend
+// together, with smaller individual variations along the surface.
 function draped(buffer, cut, random, wave, frequency) {
+  const count = buffer.mobile ? 44 : 66;
+  const steps = (buffer.mobile ? 23 : 32) + (frequency > 15 ? 10 : 0);
   for (const side of [-1, 1]) {
     for (let layer = 0; layer < 2; layer++) {
-      const count = buffer.mobile ? 21 : 24;
       for (let i = 0; i < count; i++) {
-        const u = (i + .42 * layer) / count;
-        const phase = random() * 2 * PI;
+        const u = (i + .47 * layer + random() * .26) / count;
+        const phase = u * 19 + side + random() * .48;
         const frame = pow(1 - u, 7);
-        const angle = lerp(cut.flow ? .98 : .91, PI, u);
-        const end = cut.end + cut.layers * (.51 * layer + random() * .52 + frame * .59)
-          + (cut.flow ? .034 * frame : 0);
-        const radius = .05 + random() * .022;
-        const volume = cut.lift + layer * .024 + random() * .033 - .021 * frame;
-        // Interpolate on the skull from a shared sagittal part to the perimeter.
-        const rootAngle = lerp(1.03, -.49, u);
+        const angle = lerp(cut.flow ? 1.01 : cut.layered ? .76 : .85, PI, u);
+        const hem = cut.bob ? .089 * u : cut.flow ? .12 * frame : 0;
+        const end = cut.end + hem + cut.layers * (.51 * layer + random() * .43 + frame * .7);
+        const volume = cut.lift + layer * .016 + random() * .009;
+        const rootAngle = lerp(.99, -.58, u);
         const root = new V(cut.part * (1 - u), cos(rootAngle), sin(rootAngle)).normalize();
         const edge = new V(side * sin(angle), 0, cos(angle));
         const path = [];
-        for (let j = 0; j <= 7; j++) {
-          const t = j / 7;
+        for (let j = 0; j <= 8; j++) {
+          const t = j / 8;
           const dir = root.clone().lerp(edge, t).normalize();
-          const lift = volume * smoothstep(t, -.1, .5) + .018 * sin(t * PI)
-            + wave * .56 * sin(phase + frequency * t * .47) * sin(t * PI);
+          const lift = volume * smoothstep(t, -.1, .52) + .015 * sin(t * PI)
+            + wave * .36 * sin(phase + frequency * t * .47) * sin(t * PI);
           const p = new V(dir.x * (.333 + lift), .376 + dir.y * (.435 + lift),
             -.03 + dir.z * (.422 + lift));
-          p.x += side * frame * .032 * sin(PI * t);
-          p.z += .021 * sin(t * PI) * sin(phase + 3 * t);
+          const sweep = sin(PI * t) * frame;
+          p.y += sweep * (cut.flow ? .074 : cut.layered ? .045 : .012);
+          p.x += side * sweep * (cut.flow ? .064 : .022);
+          p.z += sweep * (cut.flow ? -.035 : .015);
           path.push(p);
         }
-        // Keep the transition from the crown to the falling lengths vertical.
         const start = path.at(-1);
-        path[6].lerp(new V(start.x, path[6].y, start.z), .56);
+        path[7].lerp(new V(start.x, path[7].y, start.z), .56);
         const depth = start.y - end;
-        const oscillation = wave * 1.16 + cut.layers * .054;
+        const oscillation = wave * (cut.blunt || cut.bob ? .48 : 1) + (cut.lob ? .023 : 0);
         for (let j = 1; j <= 14; j++) {
           const t = j / 14, y = lerp(start.y, end, t);
           const fall = smoothstep(t, 0, .34);
           const curl = phase + t * frequency * depth;
-          const bend = cut.bend * pow(t, 3) + fall * oscillation * sin(curl);
+          const flick = cut.layered ? .061 * frame * sin(t * PI * 2) : 0;
+          const bend = cut.bend * t ** 3 + fall * oscillation * sin(curl);
           const p = start.clone();
           p.y = y;
-          p.x += side * (bend * sin(angle) - .05 * t * t * (1 - frame) - .024 * frame * fall);
+          p.x += side * (flick + bend * sin(angle) - .044 * t * t * (1 - frame) - .022 * frame * fall);
           p.z += bend * cos(angle) + fall * oscillation * cos(curl) * .55;
-          // Route the face framing locks in front of the clavicle, the rest behind.
-          const shoulder = smoothstep(-y, .028, .45) * smoothstep(-end, .24, .42);
-          p.z += shoulder * (cos(angle) > .11 ? .219 : -.269);
+          const shoulder = smoothstep(-y, .028, .45) * smoothstep(-cut.end, .24, .42);
+          p.z += shoulder * (cos(angle) > .11 ? .21 : -.235);
+          p.x -= side * shoulder * .072 * frame;
           if (cut.flow) {
-            p.x -= side * .071 * t * sin(angle);
-            p.z -= .115 * t * (1 - u);
+            p.x -= side * .062 * t * sin(angle);
+            p.z -= .31 * t * (1 - u);
+            p.x += side * .035 * sin(t * PI * 2 + phase) * fall;
           }
           path.push(p);
         }
-        lock(buffer, path, radius, .03 + random() * .015,
-          .72 + .19 * layer + random() * .5, frequency > 15 ? 40 : 30,
-          .95 - cut.layers * 1.36, phase);
-        // Finer surface wisps break up the broad silhouettes along the outer veil.
-        if (layer && i % (buffer.mobile ? 3 : 2) === 0) {
-          const accent = path.map((p, j) => {
-            const s = sin(PI * j / (path.length - 1));
-            const n = new V(p.x, max(0, p.y - .376), p.z + .03).normalize();
-            return p.clone().addScaledVector(n, s * (.05 + .008 * sin(j + phase)));
-          });
-          lock(buffer, accent, .008, .004, 1.46, 35, .56, phase);
+        // Blend the transition into free fall over several control points.
+        for (let pass = 0; pass < 3; pass++) {
+          for (let k = 5; k <= 11; k++) {
+            path[k].lerp(path[k - 1].clone().lerp(path[k + 1], .5), .58);
+          }
         }
+        const width = (.016 + random() * .01) * (buffer.mobile ? 1.48 : 1);
+        const tip = cut.blunt || cut.bob ? .99 : cut.layered || cut.flow ? .62 : .86;
+        ribbon(buffer, path, width, .003 + random() * .004,
+          .8 + .19 * layer + random() * .77, steps, tip, phase);
       }
     }
   }
@@ -232,15 +242,17 @@ export function buildHair(templateId, texture, faceShape, mobile) {
     const volume = cut.end != null ? .006 : lerp(cut.lift * .6, cut.sides, smoothstep(phi, .48, 1.4));
     const fade = max(.037, (cut.fade || .015) * (1 - .85 * smoothstep(cos(a), 0, .8)));
     const skin = smoothstep(t, 1 - fade, 1);
-    return [scalpPoint(a, phi, volume * (1 - smoothstep(t, .84, 1)), faceShape), u * 4, t, .73 + random() * .22, skin * .94];
+    const grain = cut.buzz ? .042 + .038 * random() : 0;
+    return [scalpPoint(a, phi, volume * (1 - smoothstep(t, .84, 1)), faceShape),
+      u * 4 + skin * .23, t, .73 + random() * .22, lerp(grain, .98, skin)];
   });
   if (cut.end != null) draped(buffer, cut, random, wave, frequency);
   else cropped(buffer, cut, random, wave, faceShape);
-  const map = fiberMap(random);
+  const map = fiberMap(random, cut.buzz);
   return buffer.finish(new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: cut.buzz ? .96 : .69,
-    map, bumpMap: map, bumpScale: .004, roughnessMap: map,
-    sheen: .125, sheenColor: palette.fiberSheen, sheenRoughness: .62,
-    clearcoat: .024, clearcoatRoughness: .55,
+    side: THREE.DoubleSide, vertexColors: true, roughness: cut.buzz ? 1 : .84,
+    map, bumpMap: map, bumpScale: .0015, roughnessMap: map,
+    sheen: cut.buzz ? .025 : .125, sheenColor: palette.fiberSheen, sheenRoughness: .62,
+    clearcoat: .008, clearcoatRoughness: .55,
   }));
 }
