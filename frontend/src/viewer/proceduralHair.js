@@ -106,7 +106,7 @@ function hairline(a) {
 
 // Open ribbons share a curved cross section. A thin, tapered margin lets
 // neighboring ribbons overlap without the rounded edges of closed tubes.
-function ribbon(buffer, path, width, relief, value, steps, tipStart, phase, rootWidth = .08) {
+function ribbon(buffer, path, width, relief, value, steps, tipStart, phase, rootWidth = .08, endWidth = 0) {
   const curve = new THREE.CatmullRomCurve3(path, false, "catmullrom");
   const center = curve.getPoints(steps);
   const normal = new V(), across = new V(), tangent = new V();
@@ -120,7 +120,7 @@ function ribbon(buffer, path, width, relief, value, steps, tipStart, phase, root
       normal.crossVectors(tangent, across).normalize();
     }
     const span = 2 * u - 1;
-    const taper = 1 - smoothstep(t, tipStart, 1);
+    const taper = lerp(1, endWidth, smoothstep(t, tipStart, 1));
     const size = lerp(rootWidth, 1, smoothstep(t, 0, .23)) * taper;
     const point = p.clone().addScaledVector(across, width * size * span)
       .addScaledVector(normal, relief * size * (1 - span * span));
@@ -136,6 +136,18 @@ function fadeWidth(cut, a) {
   return max(.037, (cut.fade || 0) * lower * (1 - .88 * side));
 }
 
+// Blend the full-length front into the shorter sides without changing
+// the fringe, which already extends past the scalp.
+function frontCoverage(cut, angle) {
+  return cut.taper || cut.classic ? smoothstep(cos(angle), .29, .65) : 0;
+}
+
+function backingInset(cut, angle) {
+  if (cut.flow) return .23 * smoothstep(cos(angle), -.23, .27);
+  if (cut.end != null) return .052 * smoothstep(cos(angle), .45, .92);
+  return .055 * frontCoverage(cut, angle);
+}
+
 function cropped(buffer, cut, random, wave, shape) {
   if (cut.buzz) return;
   const count = buffer.mobile ? 158 : 242;
@@ -145,8 +157,10 @@ function cropped(buffer, cut, random, wave, shape) {
     const phase = random() * PI * 2;
     const fringe = cut.fringe ? smoothstep(cos(a), .61, .84) : 0;
     const perimeter = hairline(a);
-    const end = lerp(perimeter * (1 - fadeWidth(cut, a) * .78),
+    const coverage = frontCoverage(cut, a);
+    const fadedEnd = lerp(perimeter * (1 - fadeWidth(cut, a) * .78),
       .91 + (cut.fringe || 0) + .032 * sin(a * 18), fringe) - random() * .058;
+    const end = lerp(fadedEnd, perimeter + .004 * sin(a * 39), coverage);
     const path = [];
     const offset = random() * .014;
     // Start the comb-over along the part from the crown to the left temple.
@@ -160,15 +174,17 @@ function cropped(buffer, cut, random, wave, shape) {
       const azimuth = a - sweep * (1 - t) + tousle * sin(phase + t * 5) * sin(PI * t);
       const height = lerp(cut.lift, cut.sides, smoothstep(phi, .56, 1.24));
       const curl = wave * (cut.classic ? .28 : .73) * sin(t * 11 + phase);
-      const volume = height * (.51 + .65 * sin(t * PI)) + (curl + offset) * sin(PI * t)
+      const lift = height * (.51 + .65 * sin(t * PI)) + (curl + offset) * sin(PI * t)
         + front * sin(t * PI) * (cut.fringe ? .008 : cut.taper ? .021 : .04)
         + (fringe ? .016 * fringe : -.023) * t ** 5;
-      const station = phi + root * (1 - t) ** 2;
+      const volume = lerp(lift, -.01, coverage * t ** 9);
+      const station = phi + root * (1 - t) ** 2
+        + coverage * t ** 5 * (hairline(azimuth) - perimeter);
       path.push(scalpPoint(azimuth, station, volume, shape));
     }
     ribbon(buffer, path, (.012 + random() * .014) * (buffer.mobile ? 1.35 : 1),
       .003 + random() * .004, .75 + random() * .92, buffer.mobile ? 14 : 21,
-      cut.fringe ? .88 : .86, phase);
+      cut.fringe ? .88 : .86, phase, .08, .72 * coverage);
   }
 }
 
@@ -228,7 +244,7 @@ function hemHeight(cut, u, layer, frame) {
 
 // A shared part runs from the forehead to the crown. Nearby fibers bend
 // together, with smaller individual variations along the surface.
-function draped(buffer, cut, random, wave, frequency) {
+function draped(buffer, cut, random, wave, frequency, shape) {
   const count = buffer.mobile ? 44 : 66;
   const steps = (buffer.mobile ? 23 : 32) + (frequency > 15 ? 10 : 0);
   for (const side of [-1, 1]) {
@@ -252,6 +268,11 @@ function draped(buffer, cut, random, wave, frequency) {
             + wave * .36 * sin(phase + frequency * t * .47) * sin(t * PI);
           const p = new V(dir.x * (.333 + lift), .376 + dir.y * (.435 + lift),
             -.03 + dir.z * (.422 + lift));
+          // Seat the leading edge of the part on the actual forehead.
+          if (j === 0 && u < .12) {
+            const a = Math.atan2(dir.x, dir.z);
+            p.lerp(scalpPoint(a, hairline(a) - .028, -.007, shape), 1 - smoothstep(u, 0, .12));
+          }
           const sweep = sin(PI * t) * frame;
           p.y += sweep * (cut.layered ? .034 : .009);
           p.x += side * sweep * (cut.layered ? .047 : .015);
@@ -299,7 +320,7 @@ function draped(buffer, cut, random, wave, frequency) {
         const width = (.016 + random() * .01) * (buffer.mobile ? 1.48 : 1);
         const tip = cut.blunt || cut.bob || cut.minimal ? .996 : cut.layered && layer ? .74 : .93;
         ribbon(buffer, path, width, .003 + random() * .004,
-          .8 + .19 * layer + random() * .77, steps, tip, phase);
+          .8 + .19 * layer + random() * .77, steps, tip, phase, .08 + .39 * frame);
       }
     }
   }
@@ -313,18 +334,19 @@ export function buildHair(templateId, texture, faceShape, mobile) {
   const buffer = hairBuffer(mobile);
   buffer.strip(96, 36, (u, t) => {
     const a = 2 * PI * u;
-    // Recess the backing under the swept roots across forehead and temples.
-    const inset = cut.flow ? .23 * smoothstep(cos(a), -.23, .27) : 0;
+    // Keep the cap behind the visible strands at the hairline.
+    const inset = backingInset(cut, a);
     const phi = max(.0001, t * (hairline(a) - inset));
     const volume = cut.end != null || cut.flow ? .006 : lerp(cut.lift * .6, cut.sides, smoothstep(phi, .48, 1.4));
     const fade = fadeWidth(cut, a);
     const skin = smoothstep(t, 1 - fade, 1);
     const grain = cut.buzz ? .042 + .038 * random() : 0;
-    return [scalpPoint(a, phi, volume * (1 - smoothstep(t, .84, 1)), faceShape),
+    const lift = volume * (1 - smoothstep(t, .84, 1)) - .012 * frontCoverage(cut, a) * skin;
+    return [scalpPoint(a, phi, lift, faceShape),
       u * 4, cut.fade && !cut.buzz ? .76 + .24 * skin : lerp(.71 * t, 1, skin), .73 + random() * .22, lerp(grain, .98, skin)];
   });
   if (cut.flow) sweptBack(buffer, random, wave, frequency, faceShape);
-  else if (cut.end != null) draped(buffer, cut, random, wave, frequency);
+  else if (cut.end != null) draped(buffer, cut, random, wave, frequency, faceShape);
   else cropped(buffer, cut, random, wave, faceShape);
   const map = fiberMap(random, cut.buzz);
   return buffer.finish(new THREE.MeshPhysicalMaterial({
