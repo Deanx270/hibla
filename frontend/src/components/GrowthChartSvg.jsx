@@ -1,139 +1,120 @@
-const dateLabel = new Intl.DateTimeFormat("en", {
-  month: "short", day: "numeric", timeZone: "UTC",
-});
+import { useEffect, useRef, useState } from "react";
 
-export default function GrowthChartSvg({ measurements, targetCm }) {
-  if (!measurements.length) return null;
+const day = 86400000;
+const format = (options) => new Intl.DateTimeFormat("en", { timeZone: "UTC", ...options });
+const monthDay = format({ month: "short", day: "numeric" });
+const monthYear = format({ month: "short", year: "numeric" });
+const fullDate = format({ month: "short", day: "numeric", year: "numeric" });
 
-  const width = 420;
-  const height = 210;
-  const padL = 44;
-  const padR = 30;
-  const padT = 22;
-  const padB = 34;
+// Trend of recorded lengths (including trims), independent of the eligibility
+// assessment. Bound the horizon so a distant goal cannot flatten the history.
+function projection(rows, goal) {
+  const last = rows.at(-1);
+  if (!goal || goal <= last.cm) return null;
+  const recent = rows.slice(-6);
+  const elapsed = last.time - recent[0].time;
+  if (elapsed < 14 * day) return null;
+  const meanTime = recent.reduce((sum, r) => sum + r.time, 0) / recent.length;
+  const meanCm = recent.reduce((sum, r) => sum + r.cm, 0) / recent.length;
+  let covariance = 0, variance = 0;
+  for (const row of recent) {
+    covariance += (row.time - meanTime) * (row.cm - meanCm);
+    variance += (row.time - meanTime) ** 2;
+  }
+  const rate = covariance / variance;
+  if (!(rate > 0) || recent[0].cm >= last.cm) return null;
+  const duration = Math.min((goal - last.cm) / rate, 1.5 * (last.time - rows[0].time), 365 * day);
+  return { time: last.time + duration, cm: last.cm + duration * rate };
+}
 
-  const lengths = measurements.map((m) => Number(m.length_cm));
-  const allVals = targetCm ? [...lengths, targetCm] : lengths;
-  const minVal = Math.max(0, Math.floor(Math.min(...allVals) - 3));
-  const maxVal = Math.ceil(Math.max(...allVals) + 3);
-  const span = Math.max(1, maxVal - minVal);
+export default function GrowthChartSvg({ measurements, plan, targetCm }) {
+  const figure = useRef(null);
+  const [width, setWidth] = useState(420);
+  useEffect(() => {
+    if (!figure.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width) setWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(figure.current);
+    return () => observer.disconnect();
+  }, [measurements.length]);
 
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
-
-  const toX = (idx) =>
-    measurements.length === 1
-      ? padL + plotW / 2
-      : padL + (idx / (measurements.length - 1)) * plotW;
-  const toY = (cm) => padT + plotH - ((cm - minVal) / span) * plotH;
-
-  const polylinePts = measurements
-    .map((m, idx) => `${toX(idx).toFixed(1)},${toY(Number(m.length_cm)).toFixed(1)}`)
-    .join(" ");
-
-  const targetY = targetCm ? toY(targetCm) : null;
+  const rows = measurements.map(m => ({ time: Date.parse(m.visit_date), cm: Number(m.length_cm) }))
+    .filter(r => Number.isFinite(r.time) && Number.isFinite(r.cm)).sort((a, b) => a.time - b.time);
+  if (!rows.length) return null;
+  const target = targetCm ?? (plan?.mode === "donation" ? plan.target_length_inches * 2.54 : null);
+  const goal = Number.isFinite(target) && target > 0 ? target : null;
+  const last = rows.at(-1);
+  const forecast = projection(rows, goal);
+  const start = rows[0].time;
+  const end = forecast?.time ?? last.time;
+  const lengths = rows.map(r => r.cm);
+  if (goal) lengths.push(goal);
+  const low = Math.min(...lengths), high = Math.max(...lengths);
+  const step = Math.max(1, Math.ceil((high - low) / 4));
+  const min = Math.max(0, Math.floor(low / step) * step - step);
+  const max = Math.ceil(high / step) * step + step;
+  const left = 38, right = width - 18, top = 20, bottom = width < 400 ? 165 : 195;
+  const x = time => left + (right - left) * (end === start ? .5 : (time - start) / (end - start));
+  const y = cm => bottom - (bottom - top) * (cm - min) / (max - min);
+  const dates = end - start > 300 * day ? monthYear : monthDay;
+  const monthly = dates === monthYear;
+  const intervals = Math.max(1, Math.min(
+    Math.floor((right - left) / (monthly ? 100 : 76)),
+    Math.floor((end - start) / (monthly ? 31 * day : day))
+  ));
+  const ticks = end === start ? [start] :
+    Array.from({ length: intervals + 1 }, (_, i) => start + (end - start) * i / intervals);
+  const point = r => x(r.time) + "," + y(r.cm);
 
   return (
-    <figure className="growth-figure">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Dry hair length by measurement"
-        className="growth-svg"
-      >
-        {[minVal, Math.round((minVal + maxVal) / 2), maxVal].map((tick) => {
-          const y = toY(tick);
+    <figure className="growth-figure" ref={figure}>
+      <figcaption className="text-sm">
+        <strong>{last.cm} cm · {fullDate.format(last.time)}</strong>
+        {goal && <span>Target {Number(goal.toFixed(1))} cm</span>}
+      </figcaption>
+      <svg viewBox={`0 0 ${width} ${bottom + 35}`} role="img" className="growth-svg"
+        aria-label="Dry hair length in centimeters by date">
+        {Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => {
+          const tick = min + step * i;
           return (
             <g key={tick}>
-              <line
-                x1={padL}
-                y1={y}
-                x2={width - padR}
-                y2={y}
-                stroke="var(--color-border-hairline)"
-                strokeDasharray="3 3"
-              />
-              <text
-                x={padL - 8}
-                y={y + 4}
-                textAnchor="end"
-                fontSize="14"
-                fill="var(--color-ink-secondary)"
-                fontFamily="var(--font-sans)"
-              >
-                {tick}
-              </text>
+              <line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke="var(--color-border-hairline)" />
+              <text x={left - 8} y={y(tick) + 4} textAnchor="end" fill="currentColor">{tick}</text>
             </g>
           );
         })}
-
-        {targetY !== null ? (
-          <g>
-            <line
-              x1={padL}
-              y1={targetY}
-              x2={width - padR}
-              y2={targetY}
-              stroke="var(--color-secondary)"
-              strokeWidth="1.75"
-              strokeDasharray="6 4"
-            />
-            <text
-              x={width - padR}
-              y={Math.max(14, targetY - 6)}
-              textAnchor="end"
-              fontSize="14"
-              fontWeight="600"
-              fill="var(--color-secondary)"
-            >
-              Target {targetCm.toFixed(1)} cm
-            </text>
+        {ticks.map((time, i) => (
+          <text key={time} x={x(time)} y={bottom + 23} fill="currentColor"
+            textAnchor={ticks.length === 1 ? "middle" : i === 0 ? "start" : i === intervals ? "end" : "middle"}>
+            {dates.format(time)}
+          </text>
+        ))}
+        {goal && (
+          <line x1={left} x2={right} y1={y(goal)} y2={y(goal)}
+            stroke="var(--color-secondary)" strokeWidth="1.5" strokeDasharray="3 4" />
+        )}
+        {forecast && (
+          <g stroke="var(--color-secondary)" strokeWidth="2">
+            <line x1={x(last.time)} x2={x(forecast.time)} y1={y(last.cm)} y2={y(forecast.cm)} strokeDasharray="7 5" />
+            <circle cx={x(forecast.time)} cy={y(forecast.cm)} r="4" fill="var(--color-surface)" />
           </g>
-        ) : null}
-
-        {measurements.length > 1 ? (
-          <polyline
-            fill="none"
-            stroke="var(--color-primary)"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-            points={polylinePts}
-          />
-        ) : null}
-
-        {measurements.map((m, idx) => {
-          const cx = toX(idx);
-          const cy = toY(Number(m.length_cm));
-          return (
-            <g key={m.id || idx}>
-              <title>{m.visit_date} · {m.length_cm} cm</title>
-              <circle
-                cx={cx}
-                cy={cy}
-                r="5"
-                fill="var(--color-primary)"
-                stroke="var(--color-surface)"
-                strokeWidth="2"
-              />
-              <text
-                visibility={measurements.length <= 5 || idx === 0 || idx === measurements.length - 1 ? "visible" : "hidden"}
-                x={cx}
-                y={height - 10}
-                textAnchor="middle"
-                fontSize="14"
-                fill="var(--color-ink-secondary)"
-                fontFamily="var(--font-sans)"
-              >
-                {dateLabel.format(new Date(m.visit_date))}
-              </text>
-            </g>
-          );
-        })}
+        )}
+        <polyline points={rows.map(point).join(" ")} fill="none" stroke="var(--color-primary)" strokeWidth="2.25" strokeLinejoin="round" />
+        {rows.map((row, i) => (
+          <circle key={i} cx={x(row.time)} cy={y(row.cm)} r={row === last ? 5 : rows.length > 20 ? 2 : 3.5}
+            fill="var(--color-primary)" stroke="var(--color-surface)" strokeWidth={rows.length > 20 && row !== last ? 0 : 1.5}>
+            <title>{fullDate.format(row.time)} · {row.cm} cm</title>
+          </circle>
+        ))}
       </svg>
-      <figcaption className="text-xs text-muted">
-        Dry hair length in centimeters, by measurement date.
-        {targetCm ? " The dashed line shows your donation target." : null}
-      </figcaption>
+      <p className="text-xs text-muted mb-0">
+        {forecast
+          ? `Dashed estimate · ${forecast.cm.toFixed(1)} cm by ${fullDate.format(forecast.time)} if your recent pace continues.`
+          : goal && last.cm >= goal ? "You’ve reached your target length."
+          : goal ? `${(goal - last.cm).toFixed(1)} cm to your target. The dotted line marks your goal.`
+          : "Dry hair length in centimeters by check-in date."}
+      </p>
     </figure>
   );
 }

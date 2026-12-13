@@ -1533,9 +1533,22 @@ input[type="color"].color-picker-input--standalone {
   gap: var(--space-2);
 }
 
+.growth-figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.growth-figure figcaption strong { color: var(--color-primary); }
+.growth-figure figcaption span { color: var(--color-secondary); }
+
 .growth-svg {
   inline-size: 100%;
   block-size: auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
   background: var(--color-surface);
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border-hairline);

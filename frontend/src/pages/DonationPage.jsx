@@ -52,6 +52,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
   const [assessing, setAssessing] = useState(false);
   const [assessError, setAssessError] = useState(null);
   const [assessFieldErrors, setAssessFieldErrors] = useState({});
+  const [savedPlan, setSavedPlan] = useState(null);
   const [assessment, setAssessment] = useState(null);
 
   useEffect(() => {
@@ -68,6 +69,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
         } else if (latestScan?.measured_length_cm) {
           setAssessLengthCm(String(latestScan.measured_length_cm));
         }
+        setSavedPlan(plan);
         if (plan) {
           setMode(plan.mode || "donation");
           if (plan.organization) setOrganization(plan.organization);
@@ -183,6 +185,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
         save_plan: savePlan,
       });
       setAssessment(result);
+      if (result.plan_saved) setSavedPlan(result);
       if (result.plan_saved && onNotify) {
         onNotify("Readiness assessment computed and plan saved.");
       }
@@ -192,16 +195,6 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
       setAssessing(false);
     }
   }
-
-  const activeTargetInches =
-    mode !== "donation"
-      ? null
-      : organization === "strand_up_for_cancer"
-      ? 10
-      : organization === "custom"
-      ? Number(customInches || 12)
-      : 14;
-  const activeTargetCm = activeTargetInches ? activeTargetInches * 2.54 : null;
 
   return (
     <div className="stack-md">
@@ -227,7 +220,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
             />
           ) : (
             <>
-              <GrowthChartSvg measurements={measurements} targetCm={activeTargetCm} />
+              <GrowthChartSvg measurements={measurements} plan={savedPlan} />
               <ul className="measurement-list hairline-list" aria-label="Measurements">
                 {measurements.map((m) => (
                   <li key={m.id} className="hairline-list-item">

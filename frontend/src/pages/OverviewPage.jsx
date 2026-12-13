@@ -14,6 +14,7 @@ import {
 
 export default function OverviewPage({ api, profile, onNavigate }) {
   const [history, setHistory] = useState(null);
+  const [plan, setPlan] = useState(null);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,6 +22,10 @@ export default function OverviewPage({ api, profile, onNavigate }) {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    api.getDonationPlan().then(
+      (saved) => { if (active) setPlan(saved); },
+      () => { if (active) setPlan(null); }
+    );
     api.listMeasurements(500).then(
       (rows) => { if (active) setHistory(rows); },
       () => { if (active) setHistory(false); }
@@ -130,7 +135,7 @@ export default function OverviewPage({ api, profile, onNavigate }) {
           ) : history === false ? (
             <StatusBanner tone="error">Couldn’t load length history.</StatusBanner>
           ) : history.length ? (
-            <GrowthChartSvg measurements={history} />
+            <GrowthChartSvg measurements={history} plan={plan} />
           ) : (
             <p className="section-lead">Log your first dry hair measurement to start tracking growth.</p>
           )}
