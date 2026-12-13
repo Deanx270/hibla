@@ -52,17 +52,19 @@ function fiberMap(random, buzz) {
 
 // One indexed mesh for the scalp and all locks. Each vertex retains a tint
 // multiplier and a skin fraction for instant recoloring through the fade.
-function hairBuffer(mobile) {
+function hairBuffer(mobile, feathered) {
   const positions = [], indices = [], uv = [], weights = [];
+  const opacity = feathered ? [] : null;
   function strip(columns, rows, sample) {
     const stride = columns + 1;
     const first = positions.length / 3;
     for (let j = 0; j <= rows; j++) {
       for (let i = 0; i <= columns; i++) {
-        const [p, u, v, value, skin = 0] = sample(i / columns, j / rows);
+        const [p, u, v, value, skin = 0, alpha = 1] = sample(i / columns, j / rows);
         positions.push(p.x, p.y, p.z);
         uv.push(u, v);
         weights.push(value, skin);
+        opacity?.push(alpha);
         if (j === rows || i === columns) continue;
         const n = first + j * stride + i;
         indices.push(n, n + stride, n + 1, n + 1, n + stride, n + stride + 1);
@@ -75,11 +77,16 @@ function hairBuffer(mobile) {
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(indices);
     geo.computeVertexNormals();
-    const color = new THREE.BufferAttribute(new Float32Array(positions.length), 3);
+    const channels = feathered ? 4 : 3;
+    const color = new THREE.BufferAttribute(new Float32Array(positions.length / 3 * channels), channels);
     geo.setAttribute("color", color);
     const clay = new THREE.Color(palette.bustClay);
     const mesh = new THREE.Mesh(geo, material);
     const factors = new Float32Array(weights);
+    // Multisampling softens the silhouette without sorting transparent strands.
+    if (feathered) {
+      for (let i = 0; i < color.count; i++) color.setW(i, opacity[i]);
+    }
     mesh.userData.tint = (hex) => {
       const base = new THREE.Color(hex || DEFAULT_HAIR_HEX);
       const c = new THREE.Color();
@@ -106,7 +113,7 @@ function hairline(a) {
 
 // Open ribbons share a curved cross section. A thin, tapered margin lets
 // neighboring ribbons overlap without the rounded edges of closed tubes.
-function ribbon(buffer, path, width, relief, value, steps, tipStart, phase, rootWidth = .08, endWidth = 0) {
+function ribbon(buffer, path, width, relief, value, steps, tipStart, phase, rootWidth = .08, feather = 0) {
   const curve = new THREE.CatmullRomCurve3(path, false, "catmullrom");
   const center = curve.getPoints(steps);
   const normal = new V(), across = new V(), tangent = new V();
@@ -120,11 +127,12 @@ function ribbon(buffer, path, width, relief, value, steps, tipStart, phase, root
       normal.crossVectors(tangent, across).normalize();
     }
     const span = 2 * u - 1;
-    const taper = lerp(1, endWidth, smoothstep(t, tipStart, 1));
+    const taper = 1 - smoothstep(t, tipStart, 1);
+    const edge = feather * smoothstep(t, .89 + .006 * sin(phase), 1);
     const size = lerp(rootWidth, 1, smoothstep(t, 0, .23)) * taper;
     const point = p.clone().addScaledVector(across, width * size * span)
       .addScaledVector(normal, relief * size * (1 - span * span));
-    return [point, phase + u * width * .96, t * .71, value * (1 - .32 * span * span)];
+    return [point, phase + u * width * .96, t * .71, value * (1 - .32 * span * span), 0, 1 - edge];
   });
 }
 
@@ -145,7 +153,7 @@ function frontCoverage(cut, angle) {
 function backingInset(cut, angle) {
   if (cut.flow) return .23 * smoothstep(cos(angle), -.23, .27);
   if (cut.end != null) return .052 * smoothstep(cos(angle), .45, .92);
-  return .055 * frontCoverage(cut, angle);
+  return .028 * frontCoverage(cut, angle);
 }
 
 function cropped(buffer, cut, random, wave, shape) {
@@ -184,7 +192,7 @@ function cropped(buffer, cut, random, wave, shape) {
     }
     ribbon(buffer, path, (.012 + random() * .014) * (buffer.mobile ? 1.35 : 1),
       .003 + random() * .004, .75 + random() * .92, buffer.mobile ? 14 : 21,
-      cut.fringe ? .88 : .86, phase, .08, .72 * coverage);
+      cut.fringe ? .88 : .86, phase, .08, coverage);
   }
 }
 
@@ -331,14 +339,15 @@ export function buildHair(templateId, texture, faceShape, mobile) {
   const [wave, frequency] = Object.hasOwn(textures, texture) ? textures[texture] : textures.straight;
   let seed = 1729;
   const random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
-  const buffer = hairBuffer(mobile);
+  const feathered = !!(cut.taper || cut.classic);
+  const buffer = hairBuffer(mobile, feathered);
   buffer.strip(96, 36, (u, t) => {
     const a = 2 * PI * u;
     // Keep the cap behind the visible strands at the hairline.
     const inset = backingInset(cut, a);
     const phi = max(.0001, t * (hairline(a) - inset));
     const volume = cut.end != null || cut.flow ? .006 : lerp(cut.lift * .6, cut.sides, smoothstep(phi, .48, 1.4));
-    const fade = fadeWidth(cut, a);
+    const fade = lerp(fadeWidth(cut, a), .075, frontCoverage(cut, a));
     const skin = smoothstep(t, 1 - fade, 1);
     const grain = cut.buzz ? .042 + .038 * random() : 0;
     const lift = volume * (1 - smoothstep(t, .84, 1)) - .012 * frontCoverage(cut, a) * skin;
@@ -350,7 +359,8 @@ export function buildHair(templateId, texture, faceShape, mobile) {
   else cropped(buffer, cut, random, wave, faceShape);
   const map = fiberMap(random, cut.buzz);
   return buffer.finish(new THREE.MeshPhysicalMaterial({
-    side: THREE.DoubleSide, vertexColors: true, roughness: cut.buzz ? 1 : .84,
+    side: THREE.DoubleSide, alphaToCoverage: feathered,
+    vertexColors: true, roughness: cut.buzz ? 1 : .84,
     map, bumpMap: map, bumpScale: .0015, roughnessMap: map,
     sheen: cut.buzz ? .025 : .125, sheenColor: palette.fiberSheen, sheenRoughness: .62,
     clearcoat: .008, clearcoatRoughness: .55,
