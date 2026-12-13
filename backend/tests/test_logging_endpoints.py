@@ -2,6 +2,7 @@
 
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import USER_A_ID, USER_B_ID, auth_headers, make_hs256_token
@@ -283,3 +284,31 @@ def test_logging_endpoints_enforce_cross_field_weight_and_whitespace_bounds(
         json={"actual_weight_g": 2001.0},
     )
     assert excess_weight.status_code == 422
+
+
+@pytest.mark.parametrize("target", [None, 3.9, 36.1])
+def test_custom_target_bounds(client: TestClient, target: float | None) -> None:
+    headers = auth_headers(make_hs256_token(sub=USER_A_ID))
+    payload = {"mode": "donation", "organization": "custom", "target_length_inches": target}
+    assert client.put("/api/v1/donation-plan", headers=headers, json=payload).status_code == 422
+    assert client.post("/api/v1/donation-plan/assess", headers=headers, json=payload).status_code == 422
+
+
+def test_reject_invalid_scan_choices_and_blank_visit_notes(client: TestClient) -> None:
+    headers = auth_headers(make_hs256_token(sub=USER_A_ID))
+    for field in ("detected_face_shape", "detected_hair_type"):
+        response = client.post("/api/v1/scans", headers=headers, json={field: "unknown"})
+        assert response.status_code == 422
+        assert response.json()["detail"][0]["loc"][-1] == field
+
+    visit = {
+        "pre_cut_length_cm": 32,
+        "length_removed_cm": 5,
+        "hair_density_level": "medium",
+        "hair_texture": "wavy",
+        "chosen_cut_type": "trim",
+        "notes": "   ",
+    }
+    response = client.post("/api/v1/visits", headers=headers, json=visit)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"][-1] == "notes"

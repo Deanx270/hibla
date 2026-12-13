@@ -3,7 +3,7 @@ import { Scissors } from "lucide-react";
 import HaircutViewer3D from "../viewer/HaircutViewer3D";
 import { DEFAULT_HAIR_HEX } from "../styles/theme";
 import { formatConcern, formatCutType } from "../utils/formatters";
-import { validateNumberRange } from "../utils/validators";
+import { validateStyleLength, validateHaircutRemoval } from "../utils/validators";
 import {
   Button,
   EmptyState,
@@ -89,11 +89,7 @@ export default function StylesPage({
 
   async function runRanking(overrides = {}) {
     const rawLen = overrides.currentLengthCm ?? currentLengthCm;
-    const lenErr = validateNumberRange(rawLen, {
-      label: "Current length (cm)",
-      min: 2,
-      max: 150,
-    });
+    const lenErr = validateStyleLength(rawLen);
     setLengthError(lenErr);
     if (lenErr) {
       return false;
@@ -124,6 +120,7 @@ export default function StylesPage({
     } finally {
       setLoading(false);
     }
+    return true;
   }
 
   useEffect(() => {
@@ -138,6 +135,24 @@ export default function StylesPage({
     if (!ok) {
       formEl.querySelector('[name="current_length_cm"]')?.focus();
     }
+  }
+
+  function prefillVisit(item) {
+    const message = validateStyleLength(currentLengthCm)
+      || validateHaircutRemoval(currentLengthCm, item.estimated_removal_cm);
+    if (message) {
+      setLengthError(message);
+      document.querySelector('[name="current_length_cm"]')?.focus();
+      return;
+    }
+    onPrefillWasteVisit({
+      pre_cut_length_cm: Number(currentLengthCm),
+      hair_density_level: hairDensity,
+      hair_texture: hairTexture,
+      chosen_cut_type: item.cut_type,
+      length_removed_cm: item.estimated_removal_cm,
+      notes: `Selected ${item.name} (#${item.rank} recommendation)`,
+    });
   }
 
   const activeItem =
@@ -402,16 +417,7 @@ export default function StylesPage({
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() =>
-                          onPrefillWasteVisit({
-                            pre_cut_length_cm: Number(currentLengthCm) || 30,
-                            hair_density_level: hairDensity,
-                            hair_texture: hairTexture,
-                            chosen_cut_type: item.cut_type,
-                            length_removed_cm: item.estimated_removal_cm,
-                            notes: `Selected ${item.name} (#${item.rank} recommendation)`,
-                          })
-                        }
+                        onClick={() => prefillVisit(item)}
                       >
                         <span>Pre-fill waste log</span>
                       </Button>

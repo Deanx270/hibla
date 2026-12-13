@@ -1,14 +1,16 @@
 """Pydantic v2 request and response schemas matching Supabase PostgreSQL tables."""
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 CalibrationMethod = Literal["tape_measure", "reference_card", "both"]
 SexType = Literal["male", "female"]
 DensityLevel = Literal["low", "medium", "high"]
+VisitNotes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+FaceShape = Literal["Oval", "Round", "Square", "Heart", "Oblong"]
 HairTexture = Literal["straight", "wavy", "curly", "kinky"]
 CutType = Literal["trim", "layered", "bob", "fade", "taper", "full_cut"]
 WetOrDry = Literal["dry", "air_dried_post_cut"]
@@ -99,14 +101,19 @@ class HairScanCreate(BaseModel):
     id: UUID | None = None
     image_paths_json: dict[str, str] = Field(default_factory=dict)
     scan_glb_path: str | None = Field(default=None, max_length=512)
-    detected_face_shape: str | None = Field(default=None, max_length=64)
-    detected_hair_type: str | None = Field(default=None, max_length=64)
+    detected_face_shape: FaceShape | None = None
+    detected_hair_type: HairTexture | None = None
     detected_hair_color_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     concern_scores_json: dict[str, float] = Field(default_factory=dict)
     calibration_method: CalibrationMethod | None = None
     measured_length_cm: float | None = Field(
         default=None, ge=0.5, le=150.0, allow_inf_nan=False
     )
+
+    @field_validator("detected_hair_type", mode="before")
+    @classmethod
+    def normalize_hair_type(cls, value: Any) -> Any:
+        return value.strip().lower() if isinstance(value, str) else value
 
 
 class HairScanResponse(BaseModel):
@@ -182,7 +189,7 @@ class VisitCreate(BaseModel):
     predicted_weight_g: float | None = Field(default=None, ge=0.0, le=2000.0, allow_inf_nan=False)
     actual_weight_g: float | None = Field(default=None, ge=0.0, le=2000.0, allow_inf_nan=False)
     visit_date: datetime | None = None
-    notes: str | None = Field(default=None, max_length=500)
+    notes: VisitNotes | None = None
 
     @model_validator(mode="after")
     def validate_removal_not_exceeding_pre_cut(self) -> "VisitCreate":
@@ -196,7 +203,7 @@ class VisitActualWeightUpdate(BaseModel):
     """Post-cut payload recording actual dry weighed clippings in grams."""
 
     actual_weight_g: float = Field(..., ge=0.0, le=2000.0, allow_inf_nan=False)
-    notes: str | None = Field(default=None, max_length=500)
+    notes: VisitNotes | None = None
 
 
 class VisitResponse(BaseModel):
@@ -220,12 +227,25 @@ class VisitResponse(BaseModel):
     notes: str | None = None
 
 
-class DonationPlanUpsert(BaseModel):
+class DonationTarget(BaseModel):
+    """Shared bounds for saved plans and readiness assessments."""
+
+    mode: DonationMode
+    organization: DonationOrg | None = None
+    target_length_inches: float | None = Field(default=None, ge=0.0, le=40.0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def check_custom_target(self) -> "DonationTarget":
+        if self.mode == "donation" and self.organization == "custom":
+            if self.target_length_inches is None or not 4 <= self.target_length_inches <= 36:
+                raise ValueError("Custom target must be between 4 and 36 inches.")
+        return self
+
+
+class DonationPlanUpsert(DonationTarget):
     """Payload to create or update a user's optional donation or selling plan."""
 
     mode: DonationMode = "none"
-    organization: DonationOrg | None = None
-    target_length_inches: float | None = Field(default=None, ge=0.0, le=40.0)
     is_eligible: bool = False
     predicted_months_remaining: float | None = Field(default=None, ge=0.0)
     consent_acknowledged: bool = False
@@ -279,12 +299,10 @@ class WastePredictionResponse(BaseModel):
     calibration_factor: float
 
 
-class DonationAssessRequest(BaseModel):
+class DonationAssessRequest(DonationTarget):
     """Input parameters for Module 2 donation eligibility, selling report, and growth timing."""
 
     mode: DonationMode = "donation"
-    organization: DonationOrg | None = None
-    target_length_inches: float | None = Field(default=None, ge=0.0, le=40.0, allow_inf_nan=False)
     current_length_cm: float | None = Field(default=None, ge=0.5, le=150.0, allow_inf_nan=False)
     condition_notes: str = Field(default="healthy", min_length=1, max_length=255)
     planned_trim_cm_per_quarter: float = Field(default=0.0, ge=0.0, le=30.0, allow_inf_nan=False)
@@ -355,7 +373,7 @@ class RecommendationRequest(BaseModel):
     current_length_cm: float = Field(..., ge=2.0, le=150.0)
     hair_texture: HairTexture = "straight"
     hair_density_level: DensityLevel = "medium"
-    face_shape: Literal["Oval", "Round", "Square", "Heart", "Oblong"] = "Oval"
+    face_shape: FaceShape = "Oval"
     primary_concern: PrimaryConcernType = "healthy"
     length_preference: LengthPreferenceType = "moderate"
     maintenance_preference: MaintenancePreferenceType = "low"

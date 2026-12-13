@@ -6,19 +6,29 @@
 
 export function validateEmail(value) {
   const trimmed = String(value ?? "").trim();
-  if (!trimmed || !/^\S+@\S+\.\S+$/.test(trimmed)) {
+  if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
     return "Enter a valid email address.";
   }
   return null;
 }
 
+export function validatePassword(value) {
+  if (typeof value !== "string" || !value.trim()) return "Enter a password.";
+  return value.length < 8 ? "Password must contain at least 8 characters." : null;
+}
+
+export function isAllowedOption(value, options) {
+  return options.some((option) => option.value === value);
+}
+
 export function validateNumberRange(value, { label, min, max, required = true }) {
   const raw = String(value ?? "").trim();
   if (!raw) {
+    if (value) return label + " cannot contain only spaces.";
     return required ? `${label} is required.` : null;
   }
   const num = Number(raw);
-  if (!Number.isFinite(num)) {
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(raw) || !Number.isFinite(num)) {
     return `${label} must be a valid number.`;
   }
   if (min !== undefined && num < min) {
@@ -56,6 +66,7 @@ export function validateNonEmptyText(
 ) {
   const trimmed = String(value ?? "").trim();
   if (!trimmed) {
+    if (value) return label + " cannot contain only spaces.";
     return required ? `${label} is required.` : null;
   }
   if (trimmed.length < minLength) {
@@ -75,6 +86,10 @@ export function validateHexColor(value) {
   return null;
 }
 
+export function validateStyleLength(value) {
+  return validateNumberRange(value, { label: "Current length (cm)", min: 2, max: 150 });
+}
+
 export function validateHaircutRemoval(preCutLengthCm, lengthRemovedCm) {
   const pre = Number(preCutLengthCm);
   const rem = Number(lengthRemovedCm);
@@ -86,9 +101,7 @@ export function validateHaircutRemoval(preCutLengthCm, lengthRemovedCm) {
 
 export function validateProfileCode(value) {
   const trimmed = String(value ?? "").trim();
-  if (!trimmed) {
-    return null;
-  }
+  if (!trimmed) return value ? "Subject code cannot contain only spaces." : null;
   if (trimmed.length < 2 || trimmed.length > 64) {
     return "Subject code must be between 2 and 64 characters.";
   }

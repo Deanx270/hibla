@@ -150,7 +150,7 @@ export default function DonationPage({ api, latestScan, onNotify, section }) {
         label: "Length to evaluate (cm)",
         min: 0.5,
         max: 150,
-        required: false,
+        required: measurements.length === 0,
       }),
       planned_trim_cm_per_quarter: validateNumberRange(plannedTrimQuarter, {
         label: "Quarterly trim (cm)",

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isAllowedOption,
+  validatePassword,
+  validateStyleLength,
   validateDateIso,
   validateEmail,
   validateHaircutRemoval,
@@ -52,8 +55,31 @@ test("validateHexColor and validateHaircutRemoval reject invalid values", () => 
 
 test("validateProfileCode validates length and safe characters when provided", () => {
   assert.equal(validateProfileCode(""), null);
-  assert.equal(validateProfileCode("   "), null);
+  assert.ok(validateProfileCode("   "));
   assert.ok(validateProfileCode("a"));
   assert.ok(validateProfileCode("bad code!"));
   assert.equal(validateProfileCode("subject_f01"), null);
+});
+
+test("optional fields distinguish omission from whitespace", () => {
+  const options = { label: "Visit notes", required: false, maxLength: 500 };
+  assert.equal(validateNonEmptyText("", options), null);
+  assert.ok(validateNonEmptyText("   ", options));
+  assert.ok(validateNonEmptyText("x".repeat(501), options));
+  assert.ok(validateNumberRange("   ", { label: "Weight", required: false }));
+});
+
+test("account inputs and injected choices are checked without native constraints", () => {
+  assert.ok(validateEmail("a@b@example.com"));
+  assert.ok(validatePassword("        "));
+  assert.ok(validatePassword("short"));
+  assert.equal(validatePassword("long enough"), null);
+  const choices = [{ value: "wavy" }];
+  assert.equal(isAllowedOption("wavy", choices), true);
+  assert.equal(isAllowedOption("invalid", choices), false);
+});
+
+test("ranking and waste prefill share decimal length bounds", () => {
+  for (const value of ["", "  ", "0x10", "1.99", "151"]) assert.ok(validateStyleLength(value));
+  for (const value of [2, "32.5", "150"]) assert.equal(validateStyleLength(value), null);
 });

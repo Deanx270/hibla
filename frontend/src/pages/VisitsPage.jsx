@@ -5,6 +5,7 @@ import {
   focusFirstInvalidField,
   hasErrors,
   validateHaircutRemoval,
+  validateNonEmptyText,
   validateNumberRange,
 } from "../utils/validators";
 import {
@@ -113,6 +114,9 @@ export default function VisitsPage({
           min: 0.2,
           max: 120,
         }) || validateHaircutRemoval(preCutLengthCm, lengthRemovedCm),
+      notes: includeActualWeight
+        ? validateNonEmptyText(notes, { label: "Visit notes", required: false, maxLength: 500 })
+        : null,
       actual_weight_g: includeActualWeight
         ? validateNumberRange(actualWeightG, {
             label: "Actual clippings (g)",
@@ -355,7 +359,11 @@ export default function VisitsPage({
               name="notes"
               label="Visit notes (optional)"
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              error={fieldErrors.notes}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                if (fieldErrors.notes) setFieldErrors(prev => ({ ...prev, notes: null }));
+              }}
               maxLength={500}
             />
           </div>

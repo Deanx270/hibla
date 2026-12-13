@@ -1,3 +1,4 @@
+import { isAllowedOption } from "../utils/validators";
 import { useEffect, useId, useRef } from "react";
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, LoaderCircle, X } from "lucide-react";
 
@@ -113,6 +114,7 @@ export function SelectInput({
   required = false,
   options = [],
   className = "",
+  onChange,
   ...selectProps
 }) {
   return (
@@ -123,6 +125,9 @@ export function SelectInput({
           className={`select-control ${className}`.trim()}
           {...a11y}
           {...selectProps}
+          onChange={(event) => {
+            if (isAllowedOption(event.target.value, options)) onChange?.(event);
+          }}
         >
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
