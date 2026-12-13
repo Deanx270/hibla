@@ -1,53 +1,39 @@
-"""Train and benchmark Module 1 hair clipping waste regression models.
-
-Compares:
-1. Literature constant baseline (25.0 g/cut)
-2. Ridge Regression
-3. Random Forest Regressor
-4. XGBoost Regressor
-
-Evaluates with 5-fold Stratified Cross-Validation (overall, male, and female splits),
-exports the best model to `ml/artifacts/waste_model.joblib`, and writes tracked metrics
-metadata to `ml/artifacts/waste_model_metrics.json`.
-"""
+"""Benchmark direct and physics-residual clipping models and calibrate prediction intervals."""
 
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import joblib
 import numpy as np
+from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBRegressor
 
+from backend.app.ml.waste_math import (
+    CATEGORICAL_FEATURES,
+    FEATURE_COLUMNS,
+    mass_interval,
+    physics_estimate_weight_g,
+)
 from ml.scripts.generate_synthetic_waste_data import (
     generate_synthetic_waste_records,
     write_synthetic_csv,
 )
 
-CATEGORICAL_FEATURES = [
-    "sex",
-    "hair_density_level",
-    "hair_texture",
-    "cut_type",
-    "wet_or_dry",
-]
-NUMERIC_FEATURES = [
-    "pre_cut_length_cm",
-    "length_removed_cm",
-]
-FEATURE_COLUMNS = CATEGORICAL_FEATURES + NUMERIC_FEATURES
+TARGET_COVERAGE = 0.90
 LITERATURE_CONSTANT_G = 25.0
 
 
@@ -162,6 +148,39 @@ def evaluate_predictions_by_sex(
     return result
 
 
+def physics_predictions(records: list[dict[str, Any]]) -> np.ndarray:
+    return np.array([
+        physics_estimate_weight_g(**{key: row[key] for key in FEATURE_COLUMNS})
+        for row in records
+    ])
+
+
+def conformal_quantile(actual: np.ndarray, predicted: np.ndarray) -> float:
+    """Finite-sample split conformal rank, with no quantile interpolation."""
+    scores = np.abs(actual - predicted) / predicted
+    rank = math.ceil((scores.size + 1) * TARGET_COVERAGE)
+    if rank > scores.size:
+        raise ValueError("90% split conformal requires at least 9 calibration records.")
+    return float(np.partition(scores, rank - 1)[rank - 1])
+
+
+def interval_metrics(actual: np.ndarray, predicted: np.ndarray, sexes: np.ndarray,
+                     quantile: float) -> dict[str, dict[str, float]]:
+    lower, upper = np.array([mass_interval(float(p), quantile) for p in predicted]).T
+    covered = (lower <= actual) & (actual <= upper)
+    widths = upper - lower
+    result = {}
+    for label in ("overall", "male", "female"):
+        mask = np.ones(actual.size, dtype=bool) if label == "overall" else sexes == label
+        if mask.any():
+            result[label] = {
+                "count": int(mask.sum()),
+                "empirical_coverage": round(float(covered[mask].mean()), 5),
+                "mean_interval_width_g": round(float(widths[mask].mean()), 3),
+            }
+    return result
+
+
 def train_and_benchmark(
     records: list[dict[str, Any]],
     artifact_path: Path,
@@ -169,47 +188,75 @@ def train_and_benchmark(
     real_records: list[dict[str, Any]] | None = None,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Run 5-fold stratified CV, select best model, train full fit, and save artifacts."""
+    """Select and fit on 60%, calibrate on 20%, then evaluate on untouched 20%."""
     X = records_to_feature_array(records)
     y = np.asarray([float(r["actual_weight_g"]) for r in records], dtype=float)
     sexes = np.asarray([str(r["sex"]) for r in records])
-    strata = np.asarray([f"{r['sex']}_{r['cut_type']}" for r in records])
+    physics = physics_predictions(records)
+    fit, reserved = train_test_split(np.arange(len(y)), test_size=0.4, random_state=seed)
+    calibration, test = np.array_split(reserved, 2)
+    if calibration.size < 9:
+        raise ValueError("Supply at least 9 calibration examples (45 total records recommended).")
 
+    # Keep model selection independent of both calibration scores and test labels.
+    strata = np.asarray([f"{records[i]['sex']}_{records[i]['cut_type']}" for i in fit])
+    stratify_by = "sex + cut_type"
+    if np.unique(strata, return_counts=True)[1].min() < 5:
+        strata = sexes[fit]
+        stratify_by = "sex"
     skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+    folds = list(skf.split(X[fit], strata))
 
-    cv_results: dict[str, dict[str, dict[str, float]]] = {}
+    def evaluate(predictions: np.ndarray) -> dict[str, dict[str, float]]:
+        return evaluate_predictions_by_sex(y[fit], predictions, sexes[fit])
 
-    # 1. Published literature constant heuristic baseline
-    const_preds = np.full_like(y, fill_value=LITERATURE_CONSTANT_G, dtype=float)
-    cv_results["literature_constant_25g"] = evaluate_predictions_by_sex(y, const_preds, sexes)
+    cv_results = {
+        "literature_constant_25g": evaluate(np.full(fit.size, LITERATURE_CONSTANT_G)),
+        "physics": evaluate(physics[fit]),
+    }
+    candidates = {}
+    for name, estimator in build_candidate_pipelines(seed).items():
+        for mode in ("direct", "residual"):
+            key = name if mode == "direct" else f"{name}_residual"
+            offset = physics if mode == "residual" else np.zeros_like(y)
+            target = y - offset
+            oof = np.empty(fit.size)
+            for train, validation in folds:
+                pipeline = clone(estimator).fit(X[fit[train]], target[fit[train]])
+                idx = fit[validation]
+                oof[validation] = np.maximum(0.5, pipeline.predict(X[idx]) + offset[idx])
+            cv_results[key] = evaluate(oof)
+            candidates[key] = (mean_absolute_error(y[fit], oof), estimator, mode)
 
-    # 2. Candidate ML models via 5-fold stratified CV
-    for model_name in ("ridge", "random_forest", "xgboost"):
-        oof_preds = np.zeros_like(y, dtype=float)
-        for train_idx, val_idx in skf.split(X, strata):
-            pipeline = build_candidate_pipelines(seed=seed)[model_name]
-            pipeline.fit(X[train_idx], y[train_idx])
-            preds = np.clip(pipeline.predict(X[val_idx]), 0.5, None)
-            oof_preds[val_idx] = preds
-        cv_results[model_name] = evaluate_predictions_by_sex(y, oof_preds, sexes)
+    best_model_name = min(candidates, key=lambda key: candidates[key][0])
+    _, best_pipeline, mode = candidates[best_model_name]
+    residual = mode == "residual"
+    best_pipeline.fit(X[fit], (y - physics if residual else y)[fit])
 
-    ml_candidates = ("ridge", "random_forest", "xgboost")
-    best_model_name = min(ml_candidates, key=lambda m: cv_results[m]["overall"]["mae_g"])
+    def predict(features: np.ndarray, baseline: np.ndarray) -> np.ndarray:
+        return np.maximum(0.5, best_pipeline.predict(features) + (baseline if residual else 0.0))
 
-    best_pipeline = build_candidate_pipelines(seed=seed)[best_model_name]
-    best_pipeline.fit(X, y)
-
-    model_version = f"{best_model_name}-physics-v1"
+    quantile = conformal_quantile(y[calibration], predict(X[calibration], physics[calibration]))
+    conformal = {
+        "method": "split_conformal",
+        "normalization": "predicted_weight_g",
+        "target_coverage": TARGET_COVERAGE,
+        "calibration_count": int(calibration.size),
+        "quantile": quantile,
+    }
+    test_predictions = predict(X[test], physics[test])
+    model_version = f"{best_model_name}-conformal-v2"
     real_validation: dict[str, Any] | None = None
     if real_records:
         X_real = records_to_feature_array(real_records)
         y_real = np.asarray([float(r["actual_weight_g"]) for r in real_records], dtype=float)
         sex_real = np.asarray([str(r["sex"]) for r in real_records])
-        real_preds = np.clip(best_pipeline.predict(X_real), 0.5, None)
+        real_preds = predict(X_real, physics_predictions(real_records))
         real_validation = {
             "count": int(y_real.size),
             "mae_g": round(float(mean_absolute_error(y_real, real_preds)), 3),
             "rmse_g": round(float(root_mean_squared_error(y_real, real_preds)), 3),
+            "intervals": interval_metrics(y_real, real_preds, sex_real, quantile),
             "per_subject": [
                 {
                     "subject_id": row["subject_id"],
@@ -228,12 +275,21 @@ def train_and_benchmark(
             "synthetic_count": len(records),
             "male_count": int((sexes == "male").sum()),
             "female_count": int((sexes == "female").sum()),
-            "cv_strategy": "5-fold StratifiedKFold (sex + cut_type)",
+            "seed": seed,
+            "fit_count": int(fit.size),
+            "calibration_count": int(calibration.size),
+            "test_count": int(test.size),
+            "cv_strategy": f"5-fold StratifiedKFold ({stratify_by})",
         },
         "selected_model": best_model_name,
         "model_version": model_version,
         "feature_columns": FEATURE_COLUMNS,
+        "prediction_mode": mode,
         "cv_results": cv_results,
+        "conformal": {
+            **conformal,
+            "test": interval_metrics(y[test], test_predictions, sexes[test], quantile),
+        },
         "real_validation": real_validation,
         "trained_at": datetime.now(UTC).isoformat(),
     }
@@ -242,6 +298,8 @@ def train_and_benchmark(
     joblib.dump(
         {
             "model": best_pipeline,
+            "prediction_mode": mode,
+            "conformal": conformal,
             "model_name": best_model_name,
             "model_version": model_version,
             "feature_columns": FEATURE_COLUMNS,
@@ -314,6 +372,9 @@ def main() -> None:
             f"  {model_name:24s} | Overall MAE={ov['mae_g']:6.3f}g RMSE={ov['rmse_g']:6.3f}g R2={ov['r2']:7.4f} | "
             f"Male MAE={ma.get('mae_g', 0.0):6.3f}g | Female MAE={fe.get('mae_g', 0.0):6.3f}g"
         )
+    for group, stats in summary["conformal"]["test"].items():
+        print(f"  {group:8s} | Test coverage={stats['empirical_coverage']:.1%} "
+              f"mean width={stats['mean_interval_width_g']:.3f}g")
     print(f"Saved model artifact -> {args.artifact}")
     print(f"Saved metrics JSON   -> {args.metrics}")
 

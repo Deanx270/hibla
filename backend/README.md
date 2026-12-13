@@ -38,7 +38,11 @@ From the repository root, run:
 backend\.venv\Scripts\python.exe -m ml.scripts.train_waste_models
 ```
 
-This generates the physics-grounded synthetic dataset (`data/raw/synthetic_waste_dataset.csv`), benchmarks Ridge, Random Forest, and XGBoost, exports `ml/artifacts/waste_model.joblib`, and writes `ml/artifacts/waste_model_metrics.json`. If `waste_model.joblib` is absent, FastAPI automatically uses the built-in biophysical fallback estimator.
+The default run generates 800 synthetic records. It compares direct and physics-residual Ridge, Random Forest, and XGBoost models on the same five stratified folds of 480 records. The trained candidate with the lowest out-of-fold MAE is refit on those 480 records. The constant and physics-only estimates are reference baselines.
+
+A separate 160 records calibrate the 90% split conformal interval using absolute error divided by predicted grams. The final 160 records measure empirical coverage and mean width, overall and by sex. The coverage target applies to the pooled population under exchangeability. Results on synthetic records do not establish coverage for real visits or personalized estimates. Supply `--real-csv data/raw/real_visits.csv` for a separate evaluation of weighed visits.
+
+Training writes tracked metrics to `ml/artifacts/waste_model_metrics.json`. The local `ml/artifacts/waste_model.joblib` contains the fitted pipeline, prediction mode and conformal quantile. Git ignores this binary, so regenerate it or deploy it alongside the backend. Without it, FastAPI uses the physics estimate. Missing and legacy uncalibrated models retain the previous 15% heuristic range.
 
 ## Render Production Start Command
 

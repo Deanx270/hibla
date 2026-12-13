@@ -142,7 +142,10 @@ def test_analytics_summary_empty_and_populated_excludes_synthetic_visits(
     assert empty_body["total_weighed_clippings_g"] == 0.0
     assert empty_body["donation_mode"] is None
     assert empty_body["ml_benchmark"] is not None
-    assert empty_body["ml_benchmark"]["selected_model"] == "xgboost"
+    metrics = json.loads((REPO_ROOT / "ml/artifacts/waste_model_metrics.json").read_text())
+    winner = metrics["selected_model"]
+    assert empty_body["ml_benchmark"]["selected_model"] == winner
+    assert empty_body["ml_benchmark"]["overall_mae_g"] == metrics["cv_results"][winner]["overall"]["mae_g"]
 
     # Log 2 real visits + 1 synthetic visit (synthetic must be excluded from totals)
     client.post(

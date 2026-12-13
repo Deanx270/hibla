@@ -1,10 +1,16 @@
 """Tests for Module 1 synthetic data generator, waste predictor, and prediction/visit endpoints."""
 
+import json
 import sys
 from pathlib import Path
 from uuid import uuid4
 
+import joblib
+import numpy as np
+import pytest
 from fastapi.testclient import TestClient
+from sklearn.dummy import DummyRegressor
+from sklearn.model_selection import train_test_split
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -12,7 +18,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from app.core.config import Settings, get_settings
 from app.main import app
-from app.ml.waste_predictor import WastePredictor, get_waste_predictor
+from app.ml.waste_predictor import WastePredictor, get_waste_predictor, physics_estimate_weight_g
+from ml.scripts import train_waste_models as training
 from ml.scripts.generate_synthetic_waste_data import (
     generate_synthetic_waste_records,
     summarize_records,
@@ -166,3 +173,101 @@ def test_visit_create_auto_populates_predicted_weight_when_omitted(
     assert body["predicted_weight_g"] is not None
     assert body["predicted_weight_g"] > 1.0
     assert body["actual_weight_g"] is None
+
+
+CUT = {
+    "sex": "female", "pre_cut_length_cm": 40.0, "hair_density_level": "medium",
+    "hair_texture": "wavy", "cut_type": "layered", "length_removed_cm": 10.0,
+}
+
+
+def test_negative_residual_is_added_before_mass_floor(tmp_path: Path) -> None:
+    path = tmp_path / "residual.joblib"
+    model = DummyRegressor(strategy="constant", constant=-3.5).fit([[0]], [0])
+    joblib.dump({
+        "model": model, "prediction_mode": "residual", "conformal": {"quantile": 0.25}
+    }, path)
+    predictor = WastePredictor(str(path))
+    result = predictor.predict(**CUT)
+    expected = round(physics_estimate_weight_g(**CUT) - 3.5, 2)
+    assert result["predicted_weight_g"] == expected
+    assert 0 <= expected * 0.75 - result["expected_range_min_g"] < 0.011
+    assert 0 <= result["expected_range_max_g"] - expected * 1.25 < 0.011
+    tiny = predictor.predict(**{**CUT, "length_removed_cm": 0.2})
+    assert tiny["predicted_weight_g"] == 0.5
+    assert tiny["expected_range_min_g"] <= 0.5 <= tiny["expected_range_max_g"]
+
+
+def test_missing_and_legacy_waste_bundles(tmp_path: Path) -> None:
+    path = tmp_path / "waste.joblib"
+    result = WastePredictor(str(path)).predict(**CUT)
+    expected = physics_estimate_weight_g(**CUT)
+    assert result["model_version"] == "physics-fallback-v1"
+    assert result["predicted_weight_g"] == expected
+    assert result["expected_range_min_g"] == round(expected * 0.85, 2)
+    assert result["expected_range_max_g"] == round(expected * 1.15, 2)
+
+    model = DummyRegressor(strategy="constant", constant=20).fit([[0]], [0])
+    joblib.dump({"model": model, "model_version": "old-direct"}, path)
+    legacy = WastePredictor(str(path)).predict(**CUT)
+    assert legacy["model_version"] == "old-direct"
+    assert legacy["predicted_weight_g"] == 20
+    assert (legacy["expected_range_min_g"], legacy["expected_range_max_g"]) == (17, 23)
+
+
+def test_conformal_rank_uses_finite_sample_correction() -> None:
+    predictions = np.arange(1, 21, dtype=float)
+    actual = predictions * (1 + predictions / 100)
+    # ceil(21 * .90) = 19. Only the largest relative error falls outside.
+    assert training.conformal_quantile(actual, predictions) == pytest.approx(0.19)
+    with pytest.raises(ValueError, match="calibration"):
+        training.conformal_quantile(actual[:8], predictions[:8])
+
+
+def test_exported_conformal_coverage_matches_untouched_predictions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    records = generate_synthetic_waste_records(n=400, seed=42)
+    path = tmp_path / "model.joblib"
+    metrics_path = tmp_path / "metrics.json"
+    # Exercise all six fits cheaply, without depending on a pre-existing artifact.
+    pipelines = training.build_candidate_pipelines()
+    for name in ("random_forest", "xgboost"):
+        pipelines[name].set_params(reg__n_estimators=5, reg__n_jobs=1)
+    monkeypatch.setattr(training, "build_candidate_pipelines", lambda seed: pipelines)
+    training.train_and_benchmark(records, path, metrics_path)
+    metrics = json.loads(metrics_path.read_text())
+    bundle = joblib.load(path)
+    for name in pipelines:
+        for key in (name, name + "_residual"):
+            splits = metrics["cv_results"][key]
+            assert splits["overall"]["count"] == 240
+            assert splits["male"]["count"] + splits["female"]["count"] == 240
+    assert bundle["conformal"]["target_coverage"] == 0.9
+    assert bundle["conformal"]["calibration_count"] == 80
+    assert bundle["conformal"]["quantile"] == metrics["conformal"]["quantile"]
+
+    _, reserved = train_test_split(np.arange(len(records)), test_size=0.4, random_state=42)
+    calibration, test = np.array_split(reserved, 2)
+    rows = [records[i] for i in calibration]
+    predicted = bundle["model"].predict(training.records_to_feature_array(rows))
+    if bundle["prediction_mode"] == "residual":
+        predicted += training.physics_predictions(rows)
+    predicted = np.maximum(0.5, predicted)
+    scores = sorted(abs(row["actual_weight_g"] - p) / p for row, p in zip(rows, predicted))
+    assert bundle["conformal"]["quantile"] == pytest.approx(scores[72])
+
+    predictor = WastePredictor(str(path))
+    covered, widths = [], []
+    for i in test:
+        row = records[i]
+        result = predictor.predict(**{k: row[k] for k in training.FEATURE_COLUMNS})
+        assert result["model_version"] == metrics["model_version"]
+        lower, upper = result["expected_range_min_g"], result["expected_range_max_g"]
+        assert 0 <= lower <= result["predicted_weight_g"] <= upper
+        covered.append(lower <= row["actual_weight_g"] <= upper)
+        widths.append(upper - lower)
+    overall = metrics["conformal"]["test"]["overall"]
+    assert overall["count"] == len(test)
+    assert overall["empirical_coverage"] == pytest.approx(np.mean(covered), abs=1e-5)
+    assert overall["mean_interval_width_g"] == pytest.approx(np.mean(widths), abs=0.00051)
