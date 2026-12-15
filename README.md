@@ -9,6 +9,12 @@
 
 ---
 
+## Quick Start
+
+See [`docs/startup-guide.md`](docs/startup-guide.md) for cross-platform environment setup, one-time install commands, and terminal instructions to run the FastAPI backend (`localhost:8000`) and Vite PWA frontend (`localhost:5173`) locally.
+
+---
+
 ## Core System Modules
 
 1. **Module 1 — Hair Clipping Waste Prediction**
@@ -51,6 +57,7 @@
 │   ├── data-collection-guide.md  # 2-subject (1M, 1F) protocol & physics synthetic spec
 │   ├── deployment-guide.md       # Step-by-step free Render, Cloudflare & keep-alive setup
 │   ├── evaluation-plan.md        # Male/female benchmarks (Kaggle, HF, real subjects)
+│   ├── startup-guide.md          # Cross-platform local setup & two-terminal dev commands
 │   └── supabase-setup.md         # Live Supabase Auth, PostgreSQL & private Storage guide
 ├── data/
 │   ├── schemas/                  # JSON schemas & anonymized synthetic CSV fixture
